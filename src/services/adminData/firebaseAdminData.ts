@@ -63,7 +63,13 @@ class FirebaseAdminData implements AdminDataService {
     publicDataMigration: true,
     recursiveFolderSync: false,
     trackPicking: false,
+    externalLinks: false,
   };
+
+  async addLinks(): Promise<never> {
+    // Guarded by capabilities.externalLinks — the studio never offers this here.
+    throw new Error('Links are only supported in container mode');
+  }
 
   async addTracks(): Promise<never> {
     // Guarded by capabilities.trackPicking — the studio never offers this here.

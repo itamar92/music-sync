@@ -1,9 +1,9 @@
 // JWT-authenticated admin API.
 // Contract mirrors src/services/adminApiService.ts exactly.
-import { randomBytes, timingSafeEqual } from 'node:crypto';
-import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
 import express from 'express';
 import jwt from 'jsonwebtoken';
+import { adminConfigured, checkAdminCredentials } from '../adminAuth.js';
 import { query, withTransaction } from '../db.js';
 import { listAudioFiles, listFolders, normalizePath } from '../dropbox.js';
 import { backfillDurations, durationBackfillStatus } from '../durationBackfill.js';
@@ -15,15 +15,13 @@ import {
   syncPlaylistFolders,
 } from '../folderSync.js';
 import { toCollection, toFolderSync, toPlaylist, toTrack } from '../mappers.js';
+import { appendItems, playlistExists, prepareItems } from '../playlistItems.js';
 import { forget, getStreamUrl, getStreamUrls } from '../streamLinks.js';
 import { parseTrackIds, setTrackOrder } from '../trackOrder.js';
 
 const router = express.Router();
 
 const JWT_SECRET = process.env.JWT_SECRET || '';
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const TOKEN_TTL = '12h';
 
 const asyncRoute = (fn) => (req, res, next) => fn(req, res, next).catch(next);
@@ -40,31 +38,13 @@ const PLAYLIST_SELECT = `
   LEFT JOIN tracks t ON t.playlist_id = p.id AND ${LIVE_TRACK}
 `;
 
-/** Constant-time compare that doesn't leak length via an early return. */
-function safeEqual(a, b) {
-  const left = Buffer.from(String(a));
-  const right = Buffer.from(String(b));
-  if (left.length !== right.length) return false;
-  return timingSafeEqual(left, right);
-}
-
-async function passwordMatches(password) {
-  if (ADMIN_PASSWORD_HASH) return bcrypt.compare(password, ADMIN_PASSWORD_HASH);
-  if (ADMIN_PASSWORD) return safeEqual(password, ADMIN_PASSWORD);
-  return false;
-}
-
 router.post('/login', asyncRoute(async (req, res) => {
-  if (!JWT_SECRET || !ADMIN_EMAIL || (!ADMIN_PASSWORD_HASH && !ADMIN_PASSWORD)) {
+  if (!JWT_SECRET || !adminConfigured()) {
     return res.status(503).json({ error: 'Admin login is not configured on the server' });
   }
 
   const email = String(req.body?.email || '').trim().toLowerCase();
-  const password = String(req.body?.password || '');
-
-  // Always run the password check so a wrong email isn't faster than a wrong password.
-  const passwordOk = await passwordMatches(password);
-  if (!safeEqual(email, ADMIN_EMAIL) || !passwordOk) {
+  if (!(await checkAdminCredentials(email, req.body?.password))) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
@@ -476,6 +456,25 @@ router.post('/playlists/:id/tracks', asyncRoute(async (req, res) => {
   res.status(201).json(withFolders);
 }));
 
+/**
+ * Append a mixed, ordered list to a playlist: Dropbox files `{ path, name? }`
+ * and links `{ url, title? }` (YouTube, Google Drive, a direct audio URL).
+ * Links are validated up front, so one bad link rejects the whole request
+ * with a message saying which kind of link was wrong.
+ */
+router.post('/playlists/:id/items', asyncRoute(async (req, res) => {
+  const rows = prepareItems(req.body?.items);
+  if (rows.length === 0) return res.status(400).json({ error: 'items must not be empty' });
+  if (!(await playlistExists(req.params.id))) {
+    return res.status(404).json({ error: 'Playlist not found' });
+  }
+
+  const added = await appendItems(req.params.id, rows);
+  const reloaded = await reloadPlaylist(req.params.id);
+  const [withFolders] = await withFolderIds([reloaded]);
+  res.status(201).json({ ...withFolders, added });
+}));
+
 router.patch('/tracks/:id', asyncRoute(async (req, res) => {
   const { sets, values } = buildPatch(req.body, {
     displayName: 'display_name',
@@ -539,7 +538,8 @@ router.put('/playlists/:id/track-order', asyncRoute(async (req, res) => {
 async function knownPaths(paths) {
   if (paths.length === 0) return new Set();
   const { rows } = await query(
-    'SELECT DISTINCT file_path FROM tracks WHERE file_path = ANY($1::text[])',
+    `SELECT DISTINCT file_path FROM tracks
+     WHERE file_path = ANY($1::text[]) AND source_type = 'dropbox'`,
     [paths],
   );
   return new Set(rows.map((r) => r.file_path));

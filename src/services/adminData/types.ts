@@ -68,6 +68,17 @@ export interface AdminCapabilities {
    * (no folder sync involved). Hides the Songs tab where unsupported.
    */
   trackPicking: boolean;
+  /**
+   * Container-only: playlists can hold links next to Dropbox files (a YouTube
+   * video, a Google Drive file, a direct audio URL).
+   */
+  externalLinks: boolean;
+}
+
+/** A link headed into a playlist (see `externalLinks`). */
+export interface LinkInput {
+  url: string;
+  title?: string;
 }
 
 export interface CollectionInput {
@@ -131,6 +142,8 @@ export interface AdminDataService {
    * Returns the playlist with refreshed totals.
    */
   addTracks(playlistId: string, files: PickedFile[]): Promise<PlaylistRecord>;
+  /** Append links to a playlist (see `externalLinks`). */
+  addLinks(playlistId: string, links: LinkInput[]): Promise<PlaylistRecord>;
 
   listFolders(): Promise<FolderRecord[]>;
   addFolder(input: FolderInput): Promise<FolderRecord>;

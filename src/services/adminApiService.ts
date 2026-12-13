@@ -156,6 +156,20 @@ class AdminApiService {
     return this.request(`/playlists/${playlistId}/sync`, { method: 'POST' });
   }
 
+  /**
+   * Append Dropbox files and/or links (YouTube, Google Drive, a direct audio
+   * URL) to a playlist, in order. The backend validates every link first.
+   */
+  addPlaylistItems(
+    playlistId: string,
+    items: Array<{ path: string; name?: string } | { url: string; title?: string }>,
+  ): Promise<PlaylistRecord & { added: number }> {
+    return this.request(`/playlists/${playlistId}/items`, {
+      method: 'POST',
+      body: JSON.stringify({ items }),
+    });
+  }
+
   /** Append hand-picked Dropbox files to a playlist as folder-less tracks. */
   addPlaylistTracks(
     playlistId: string,

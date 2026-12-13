@@ -10,6 +10,8 @@ import { EqBars } from '../nocturne/EqBars';
 import { FreshnessMark } from '../nocturne/FreshnessMark';
 import { Icon } from '../nocturne/icons';
 import { PlaylistRecord } from '../admin/types';
+import { AddLinkForm } from '../admin/AddLinkForm';
+import { sourceLabel } from '../../utils/externalSources';
 
 /**
  * The playlist editor.
@@ -106,7 +108,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
   };
 
   const removeTrack = async (trackId: string) => {
-    if (!confirm('Remove this track from the playlist? The Dropbox file is untouched.')) return;
+    if (!confirm('Remove this track from the playlist? The file itself is untouched.')) return;
 
     const ok = await attempt(
       () => adminData.removeTrack(playlist.id, trackId),
@@ -318,6 +320,10 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
         </div>
       </div>
 
+      {canEdit && adminData.capabilities.externalLinks && (
+        <AddLinkForm playlistId={playlist.id} onAdded={() => reload()} />
+      )}
+
       {!isMobile && (
         <div
           className="nc-mono"
@@ -487,6 +493,11 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                       {track.name}
                     </span>
                     <FreshnessMark track={track} />
+                    {sourceLabel(track) && (
+                      <span className="nc-tag" style={{ flexShrink: 0 }}>
+                        {sourceLabel(track)}
+                      </span>
+                    )}
                     {canEdit && (
                       <button
                         className="nc-btn nc-btn-ghost nc-btn-icon"

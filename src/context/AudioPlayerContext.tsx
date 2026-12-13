@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { Track } from '../types';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { ToastContainer } from '../components/ui/ToastContainer';
+import { YouTubeEmbed } from '../components/player/YouTubeEmbed';
+import { youtubeVideoId } from '../utils/externalSources';
 
 /**
  * One audio engine for the whole app.
@@ -48,7 +50,19 @@ const AudioPlayerCtx = createContext<AudioPlayerContextValue | null>(null);
 
 export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const engine = useAudioPlayer();
-  const { audioRef, state, setPlaylist, playTrackFromPlaylist, togglePlayPause, seek } = engine;
+  const {
+    audioRef,
+    state,
+    setPlaylist,
+    playTrackFromPlaylist,
+    togglePlayPause,
+    seek,
+    playNext,
+    registerExternalPlayer,
+    setExternalPlaying,
+  } = engine;
+  const youtubeId =
+    state.currentTrack?.sourceType === 'youtube' ? youtubeVideoId(state.currentTrack.sourceUrl) : null;
 
   const [context, setContext] = useState<PlaybackContext>({});
   const [expanded, setExpanded] = useState(false);
@@ -134,6 +148,17 @@ export const AudioPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       {children}
       {/* Auth/connection toasts are raised by the engine, so they live with it. */}
       <ToastContainer toasts={engine.toasts} onDismiss={engine.removeToast} />
+      {/* YouTube tracks play in YouTube's own player, shown only while current. */}
+      {youtubeId && (
+        <YouTubeEmbed
+          videoId={youtubeId}
+          isPlaying={state.isPlaying}
+          volume={state.volume}
+          register={registerExternalPlayer}
+          onPlayingChange={setExternalPlaying}
+          onEnded={playNext}
+        />
+      )}
       {/*
         The single audio element for the app. It stays mounted across route
         changes so navigation never interrupts playback. The React handlers

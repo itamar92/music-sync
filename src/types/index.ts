@@ -44,6 +44,13 @@ export interface Track {
    * Container mode only; null or absent means "no information".
    */
   dropboxModified?: string | null;
+  /**
+   * Where the audio lives. Absent or 'dropbox' for files in the connected
+   * Dropbox; otherwise a link the browser plays directly (container mode only).
+   */
+  sourceType?: 'dropbox' | 'youtube' | 'gdrive' | 'url';
+  /** The link for a non-Dropbox track. */
+  sourceUrl?: string;
   isActive?: boolean;
   createdBy?: User;
   createdAt?: string;

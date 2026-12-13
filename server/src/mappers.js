@@ -65,6 +65,7 @@ export function toFolderSync(row) {
 
 export function toTrack(row) {
   const durationSeconds = Number(row.duration_seconds ?? 0);
+  const sourceType = row.source_type || 'dropbox';
   return {
     id: row.id,
     name: row.display_name || row.name,
@@ -84,6 +85,11 @@ export function toTrack(row) {
     // When Dropbox last modified the file, as of the most recent sync. Null on
     // rows no sync has covered yet — the UI shows nothing rather than guessing.
     dropboxModified: row.dropbox_modified ? new Date(row.dropbox_modified).toISOString() : null,
+    // Where the audio comes from. Dropbox rows stream through /stream as
+    // before; anything else is played straight from `sourceUrl` by the
+    // browser (an embed for YouTube) and never touches the stream endpoints.
+    sourceType,
+    sourceUrl: sourceType === 'dropbox' ? undefined : row.source_url || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
