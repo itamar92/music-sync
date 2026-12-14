@@ -9,6 +9,7 @@ import { Waveform } from '../nocturne/Waveform';
 import { EqBars } from '../nocturne/EqBars';
 import { FreshnessMark } from '../nocturne/FreshnessMark';
 import { Icon } from '../nocturne/icons';
+import { EmptyState, SkeletonRows } from '../nocturne/Placeholders';
 import { PlaylistRecord } from '../admin/types';
 import { AddLinkForm } from '../admin/AddLinkForm';
 import { sourceLabel } from '../../utils/externalSources';
@@ -349,13 +350,9 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
       )}
 
       {loading ? (
-        <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}>
-          <div className="nc-spinner" />
-        </div>
+        <SkeletonRows rows={6} kind="track" label="Loading tracks" />
       ) : tracks.length === 0 ? (
-        <p style={{ padding: '48px 14px', fontSize: 13.5, color: 'var(--nc-mut)' }}>
-          No tracks in this playlist.
-        </p>
+        <EmptyState title="No tracks in this playlist" hint="Bounce a file into its Dropbox folder and it will show up here after the next sync." />
       ) : (
         tracks.map((track, index) => {
           const current = state.currentTrack?.id === track.id;

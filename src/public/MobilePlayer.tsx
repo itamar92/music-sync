@@ -37,9 +37,9 @@ export const MiniPlayer: React.FC = () => {
         flexShrink: 0,
         position: 'relative',
         margin: '0 10px 6px',
-        borderRadius: 14,
+        borderRadius: 'var(--nc-r-xl)',
         border: '1px solid var(--nc-line)',
-        background: 'rgba(23,26,41,0.94)',
+        background: 'var(--nc-glass-panel)',
         backdropFilter: 'blur(14px)',
         boxShadow: 'var(--nc-shadow-sm)',
         overflow: 'hidden',
@@ -53,19 +53,19 @@ export const MiniPlayer: React.FC = () => {
           top: 0,
           height: 2,
           width: `${progress * 100}%`,
-          background: 'linear-gradient(90deg, var(--nc-cy), var(--nc-bl), #7a4fb5)',
+          background: 'var(--nc-spectrum)',
         }}
       />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px' }}>
-        <div className="nc-art" style={{ width: 42, height: 42, borderRadius: 9 }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--nc-space-3)', padding: '10px 12px' }}>
+        <div className="nc-art" style={{ width: 42, height: 42, borderRadius: 'var(--nc-row-radius)' }} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="nc-truncate" dir="auto" style={{ fontSize: 13, fontWeight: 500 }}>
+          <div className="nc-truncate" dir="auto" style={{ fontSize: 'var(--nc-fs-sm)', fontWeight: 500 }}>
             {state.currentTrack?.name}
           </div>
           <div
             className="nc-truncate nc-mono"
             dir="auto"
-            style={{ fontSize: 10.5, color: 'var(--nc-mut)' }}
+            style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-mut)' }}
           >
             {subtitle}
           </div>
@@ -76,17 +76,7 @@ export const MiniPlayer: React.FC = () => {
             togglePlayPause();
           }}
           aria-label={state.isPlaying ? 'Pause' : 'Play'}
-          style={{
-            width: 44,
-            height: 44,
-            flexShrink: 0,
-            borderRadius: '50%',
-            ...CENTER,
-            background: 'transparent',
-            border: '1px solid rgba(34,199,214,0.55)',
-            color: 'var(--nc-accent-text-bright)',
-            cursor: 'pointer',
-          }}
+          className="nc-transport-play"
         >
           <Icon
             name={state.isPlaying ? 'pause' : 'play'}
@@ -148,10 +138,10 @@ export const NowPlayingSheet: React.FC = () => {
         position: 'absolute',
         inset: 0,
         zIndex: 30,
-        background: 'linear-gradient(180deg, #141930 0%, #0c0e1c 100%)',
+        background: 'var(--nc-sheet)',
         display: 'flex',
         flexDirection: 'column',
-        animation: 'ms-sheet 0.3s cubic-bezier(0.2,0.8,0.2,1)',
+        animation: 'ms-sheet var(--nc-dur-slow) var(--nc-ease-out)',
       }}
     >
       <div
@@ -164,7 +154,7 @@ export const NowPlayingSheet: React.FC = () => {
       >
         <button
           className="nc-btn nc-btn-icon"
-          style={{ width: 40, height: 40, borderRadius: 10 }}
+          style={{ width: 40, height: 40, borderRadius: 'var(--nc-r-md)' }}
           onClick={() => {
             setExpanded(false);
             setQueueOpen(false);
@@ -176,7 +166,7 @@ export const NowPlayingSheet: React.FC = () => {
         <span
           className="nc-kicker nc-truncate"
           dir="auto"
-          style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '0 10px', fontSize: 10 }}
+          style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '0 10px', fontSize: 'var(--nc-fs-2xs)' }}
         >
           {context.collectionName || context.playlistName || 'Now playing'}
         </span>
@@ -185,7 +175,7 @@ export const NowPlayingSheet: React.FC = () => {
           style={{
             width: 40,
             height: 40,
-            borderRadius: 10,
+            borderRadius: 'var(--nc-r-md)',
             color: queueOpen ? 'var(--nc-accent-text-bright)' : 'var(--nc-text-soft)',
           }}
           onClick={() => setQueueOpen((open) => !open)}
@@ -206,7 +196,7 @@ export const NowPlayingSheet: React.FC = () => {
             padding: '0 14px 24px',
           }}
         >
-          <div className="nc-kicker" style={{ padding: '6px 8px 12px', fontSize: 10 }}>
+          <div className="nc-kicker" style={{ padding: '6px 8px 12px', fontSize: 'var(--nc-fs-2xs)' }}>
             Up next{context.playlistName ? ` · ${context.playlistName}` : ''}
           </div>
           <div
@@ -244,7 +234,7 @@ export const NowPlayingSheet: React.FC = () => {
               aspectRatio: '1 / 1',
               maxHeight: 300,
               borderRadius: 18,
-              boxShadow: '0 24px 60px rgba(0,0,0,0.5)',
+              boxShadow: 'var(--nc-shadow-md)',
             }}
           >
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
@@ -271,7 +261,7 @@ export const NowPlayingSheet: React.FC = () => {
             >
               {track.name}
             </h1>
-            <div dir="auto" style={{ fontSize: 13.5, color: 'var(--nc-mut)' }}>
+            <div dir="auto" style={{ fontSize: 'var(--nc-fs-md)', color: 'var(--nc-mut)' }}>
               {[context.playlistName, context.collectionName].filter(Boolean).join(' · ')}
             </div>
           </div>
@@ -291,8 +281,8 @@ export const NowPlayingSheet: React.FC = () => {
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
-                marginTop: 8,
-                fontSize: 11,
+                marginTop: 'var(--nc-space-2)',
+                fontSize: 'var(--nc-fs-2xs)',
                 color: 'var(--nc-dim)',
               }}
             >
@@ -320,17 +310,7 @@ export const NowPlayingSheet: React.FC = () => {
             <button
               onClick={togglePlayPause}
               aria-label={state.isPlaying ? 'Pause' : 'Play'}
-              style={{
-                width: 68,
-                height: 68,
-                borderRadius: '50%',
-                ...CENTER,
-                background: 'transparent',
-                border: '1px solid rgba(34,199,214,0.55)',
-                color: 'var(--nc-accent-text-bright)',
-                cursor: 'pointer',
-                boxShadow: '0 0 30px rgba(34,199,214,0.18) inset',
-              }}
+              className="nc-transport-play nc-transport-play-lg"
             >
               <Icon
                 name={state.isPlaying ? 'pause' : 'play'}
@@ -361,8 +341,8 @@ export const NowPlayingSheet: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: 20,
-              fontSize: 10.5,
+              gap: 'var(--nc-space-5)',
+              fontSize: 'var(--nc-fs-2xs)',
               color: 'var(--nc-dim)',
             }}
           >

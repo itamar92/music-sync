@@ -5,6 +5,7 @@ import { publicDataService } from '../../services/publicDataService';
 import { EditCollectionModal } from '../admin/EditCollectionModal';
 import { CollectionGlyph } from '../nocturne/WaveMark';
 import { Icon } from '../nocturne/icons';
+import { SkeletonRows } from '../nocturne/Placeholders';
 import { CollectionRecord } from '../admin/types';
 
 interface PlaylistRow {
@@ -93,9 +94,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
       </div>
 
       {loading ? (
-        <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}>
-          <div className="nc-spinner" />
-        </div>
+        <SkeletonRows rows={4} label="Loading playlists" />
       ) : playlists.length === 0 ? (
         <div className="nc-panel" style={{ padding: '48px 24px', textAlign: 'center' }}>
           <h3 className="nc-h2" style={{ marginBottom: 8 }}>

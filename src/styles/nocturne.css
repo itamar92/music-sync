@@ -10,7 +10,19 @@
  * here. Nothing below knows about application logic.
  */
 
+/*
+ * Tokens come in three layers, and each layer only reads from the one above:
+ *
+ *   primitive  — raw values with no meaning attached (--nc-cy, --nc-space-3)
+ *   semantic   — what a value is for (--nc-text, --nc-accent-line, --nc-dur)
+ *   component  — one component's knobs (--nc-control-h, --nc-row-pad-y)
+ *
+ * Markup and component rules should reach for semantic or component tokens;
+ * a primitive used directly is a sign that a semantic name is missing.
+ */
 :root {
+  /* ═══ PRIMITIVE ═══════════════════════════════════════════════════════ */
+
   /* ── spectrum ─────────────────────────────────────────────────────────
      A single cyan → indigo → violet sweep. `--cy` is the accent proper;
      the rest are stops used by gradients, waveforms and the brand mark. */
@@ -20,7 +32,56 @@
   --nc-nv: #17408f;
   --nc-in: #2f1c72;
   --nc-pu: #3d0d60;
+  --nc-vi: #6f63b4;
   --nc-pale: #dce7f5;
+
+  /* Channel triplets, so a rule can pick its own alpha:
+     rgb(var(--nc-accent-rgb) / 0.3). */
+  --nc-ink-rgb: 233 233 237;
+  --nc-pale-rgb: 220 231 245;
+  --nc-bg-rgb: 16 18 32;
+  --nc-bg-deep-rgb: 11 13 22;
+  --nc-panel-rgb: 23 26 41;
+  --nc-accent-rgb: 34 199 214;
+  --nc-danger-rgb: 224 112 138;
+
+  /* ── spacing — a 4px grid ──────────────────────────────────────────── */
+  --nc-space-1: 4px;
+  --nc-space-2: 8px;
+  --nc-space-3: 12px;
+  --nc-space-4: 16px;
+  --nc-space-5: 20px;
+  --nc-space-6: 24px;
+  --nc-space-8: 32px;
+  --nc-space-10: 40px;
+  --nc-space-12: 48px;
+
+  /* ── type scale ────────────────────────────────────────────────────── */
+  --nc-fs-2xs: 11px; /* mono labels, column heads — never smaller */
+  --nc-fs-xs: 12px;
+  --nc-fs-sm: 13px;
+  --nc-fs-md: 14px; /* body, row titles */
+  --nc-fs-base: 15px; /* row titles on a phone */
+  --nc-fs-lg: 16px;
+  --nc-fs-xl: 21px;
+  --nc-fs-2xl: 28px;
+  --nc-fs-3xl: 38px;
+
+  /* ── radii ─────────────────────────────────────────────────────────── */
+  --nc-r-sm: 7px;
+  --nc-r: 8px;
+  --nc-r-md: 10px;
+  --nc-r-lg: 12px;
+  --nc-r-xl: 14px;
+  --nc-r-pill: 999px;
+
+  /* ── time ──────────────────────────────────────────────────────────── */
+  --nc-ms-1: 110ms;
+  --nc-ms-2: 180ms;
+  --nc-ms-3: 280ms;
+  --nc-ms-4: 420ms;
+
+  /* ═══ SEMANTIC ════════════════════════════════════════════════════════ */
 
   /* ── grounds ───────────────────────────────────────────────────────── */
   --nc-bg: #101220;
@@ -28,30 +89,50 @@
   --nc-panel: #171a29;
   --nc-panel-2: #1c2032;
   --nc-sunken: #12141f;
+  --nc-elev: #222740;
+  /* Bars that float over scrolling content, blurred behind. */
+  --nc-glass: rgb(var(--nc-bg-rgb) / 0.7);
+  --nc-glass-bar: rgb(var(--nc-bg-rgb) / 0.92);
+  --nc-glass-deep: rgb(var(--nc-bg-deep-rgb) / 0.92);
+  --nc-glass-panel: rgb(var(--nc-panel-rgb) / 0.94);
+  /* The full-height ground of the now-playing sheet and overlay. */
+  --nc-sheet: linear-gradient(180deg, #141930 0%, #0c0e1c 100%);
+  --nc-hover: rgb(var(--nc-ink-rgb) / 0.045);
+  --nc-pressed: rgb(var(--nc-ink-rgb) / 0.075);
 
-  /* ── ink ───────────────────────────────────────────────────────────── */
+  /* ── ink ───────────────────────────────────────────────────────────────
+     Every step down to `--dim` clears 4.5:1 on `--bg` and `--panel`, so it
+     is safe for the 11px mono labels. `--faint` is for marks, not words. */
   --nc-text: #e9e9ed;
   --nc-text-soft: #c8cddb;
-  --nc-muted: #9aa0b4;
-  --nc-mut: #8b91a6;
-  --nc-dim: #5d6478;
-  --nc-faint: #4d5468;
+  --nc-muted: #a3a9bc;
+  --nc-mut: #9299ae;
+  --nc-dim: #7f869d;
+  --nc-faint: #596079;
 
   /* ── edges ─────────────────────────────────────────────────────────── */
-  --nc-line: rgba(233, 233, 237, 0.09);
-  --nc-line-strong: rgba(233, 233, 237, 0.22);
-  --nc-accent-line: rgba(34, 199, 214, 0.45);
+  --nc-line: rgb(var(--nc-ink-rgb) / 0.09);
+  --nc-line-strong: rgb(var(--nc-ink-rgb) / 0.22);
+  --nc-accent-line: rgb(var(--nc-accent-rgb) / 0.45);
+  --nc-accent-line-strong: rgb(var(--nc-accent-rgb) / 0.7);
   --nc-accent-line-soft: rgba(34, 184, 214, 0.22);
-  --nc-accent-wash: rgba(34, 199, 214, 0.12);
+  --nc-accent-wash: rgb(var(--nc-accent-rgb) / 0.12);
+  --nc-accent-glow: rgb(var(--nc-accent-rgb) / 0.22);
   --nc-accent-text: #a9ecf3;
   --nc-accent-text-bright: #bdf0f6;
   --nc-accent-text-dim: #8fdfe8;
+  --nc-focus-ring: 0 0 0 3px rgb(var(--nc-accent-rgb) / 0.18);
+  /* The cyan → blue → violet line: dialog seams, progress hairlines. */
+  --nc-spectrum: linear-gradient(90deg, var(--nc-cy), var(--nc-bl), var(--nc-vi));
+  /* Ink for labels printed on artwork. */
+  --nc-on-art: rgb(var(--nc-pale-rgb) / 0.6);
 
   /* ── status ────────────────────────────────────────────────────────── */
   --nc-danger: #e0708a;
-  --nc-danger-line: rgba(224, 112, 138, 0.35);
-  --nc-danger-wash: rgba(224, 112, 138, 0.1);
+  --nc-danger-line: rgb(var(--nc-danger-rgb) / 0.35);
+  --nc-danger-wash: rgb(var(--nc-danger-rgb) / 0.1);
   --nc-ok: #7fe3ee;
+  --nc-warn: #e3c069;
   /* Recently-updated-from-Dropbox marker; mint, to stay off the cyan accent. */
   --nc-fresh: #5fd7a4;
 
@@ -59,18 +140,58 @@
   --nc-font: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --nc-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* ── radii & elevation ─────────────────────────────────────────────── */
-  --nc-r-sm: 7px;
-  --nc-r: 8px;
-  --nc-r-md: 10px;
-  --nc-r-lg: 12px;
-  --nc-r-xl: 14px;
+  /* ── elevation ─────────────────────────────────────────────────────── */
   --nc-shadow-sm: 0 12px 34px rgba(0, 0, 0, 0.45);
   --nc-shadow-md: 0 18px 50px rgba(0, 0, 0, 0.45);
   --nc-shadow-lg: 0 30px 80px rgba(0, 0, 0, 0.55);
 
+  /* ── motion ────────────────────────────────────────────────────────────
+     `--dur-fast` answers a pointer (hover, press); `--dur` moves a control
+     between states; `--dur-slow` brings a view or sheet in. Things arrive on
+     `--ease-out` and ease away on `--ease-in-out`; nothing bounces. */
+  --nc-dur-fast: var(--nc-ms-1);
+  --nc-dur: var(--nc-ms-2);
+  --nc-dur-slow: var(--nc-ms-3);
+  --nc-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --nc-ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
+
   /* ── the page gradient, shared by every full-height surface ────────── */
   --nc-page: radial-gradient(1200px 600px at 12% -10%, #1a2246 0%, #101220 60%, #0d0f1a 100%);
+
+  /* ═══ COMPONENT ═══════════════════════════════════════════════════════ */
+
+  --nc-control-h: 34px; /* buttons */
+  --nc-control-h-lg: 42px;
+  --nc-input-h: 38px;
+  --nc-icon-btn: 32px;
+  --nc-row-radius: 9px;
+  /* The wash behind the row that is playing, and behind the rail's selection. */
+  --nc-row-current: linear-gradient(90deg, rgba(34, 184, 214, 0.1), rgba(61, 13, 96, 0.06));
+  --nc-row-selected: linear-gradient(90deg, rgba(34, 184, 214, 0.16), rgba(61, 13, 96, 0.1));
+  /* The two soft lights behind the home hero. */
+  --nc-halo-accent: radial-gradient(
+    closest-side,
+    rgba(34, 184, 214, 0.18),
+    rgba(31, 111, 196, 0.09) 45%,
+    transparent 72%
+  );
+  --nc-halo-violet: radial-gradient(closest-side, rgba(61, 13, 96, 0.3), transparent 70%);
+  --nc-range-track: 3px;
+  --nc-range-thumb: 11px;
+  --nc-dialog-pad: 26px 28px 28px;
+}
+
+/* A finger needs more room than a cursor: on touch screens every control
+   grows to the 44px minimum without the desktop layout getting any looser. */
+@media (pointer: coarse) {
+  :root {
+    --nc-control-h: 44px;
+    --nc-control-h-lg: 48px;
+    --nc-input-h: 44px;
+    --nc-icon-btn: 44px;
+    --nc-range-track: 4px;
+    --nc-range-thumb: 20px;
+  }
 }
 
 /* ── motion ─────────────────────────────────────────────────────────────
@@ -100,6 +221,18 @@
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
+@keyframes ms-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ms-pop {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes ms-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
 @keyframes ms-spin {
   to { transform: rotate(360deg); }
 }
@@ -125,8 +258,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+button,
+[role='button'],
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+/* No 300ms double-tap wait on anything pressable. */
+button,
+[role='button'] {
+  touch-action: manipulation;
+}
+
 ::selection {
-  background: rgba(34, 199, 214, 0.28);
+  background: rgb(var(--nc-accent-rgb) / 0.28);
 }
 
 *:focus-visible {
@@ -171,19 +318,26 @@ body {
 }
 
 .nc-panel-hover {
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--nc-dur-fast) ease, border-color var(--nc-dur-fast) ease,
+    transform var(--nc-dur-fast) var(--nc-ease-out);
 }
 .nc-panel-hover:hover {
   background: var(--nc-panel-2);
-  border-color: rgba(34, 199, 214, 0.32);
+  border-color: rgb(var(--nc-accent-rgb) / 0.32);
+}
+.nc-panel-hover:active {
+  transform: scale(0.992);
 }
 
 /* List rows lift on hover rather than carrying a permanent fill. */
 .nc-row-hover {
-  transition: background-color 0.12s ease;
+  transition: background-color var(--nc-dur-fast) ease;
 }
 .nc-row-hover:hover {
-  background: rgba(233, 233, 237, 0.045);
+  background: var(--nc-hover);
+}
+.nc-row-hover:active {
+  background: var(--nc-pressed);
 }
 
 /* A rule that fades to transparent at both ends rather than stopping
@@ -213,6 +367,8 @@ body {
 /* ── type helpers ───────────────────────────────────────────────────── */
 .nc-mono {
   font-family: var(--nc-mono);
+  /* Times and counts must not jitter as their digits change. */
+  font-variant-numeric: tabular-nums;
 }
 
 /* The small tracked-out label that sits above a heading. */
@@ -257,7 +413,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 34px;
+  height: var(--nc-control-h);
   padding: 0 14px;
   border-radius: var(--nc-r);
   background: transparent;
@@ -267,15 +423,21 @@ body {
   font-size: 13px;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--nc-dur-fast) ease, border-color var(--nc-dur-fast) ease,
+    color var(--nc-dur-fast) ease, box-shadow var(--nc-dur) ease,
+    transform var(--nc-dur-fast) var(--nc-ease-out);
   white-space: nowrap;
+  user-select: none;
 }
 .nc-btn:hover:not(:disabled) {
   border-color: var(--nc-line-strong);
   color: var(--nc-text);
 }
+/* Every button gives a little under the pointer, so a press registers
+   before whatever it triggered has had time to answer. */
 .nc-btn:active:not(:disabled) {
-  background: rgba(233, 233, 237, 0.05);
+  background: var(--nc-pressed);
+  transform: scale(0.97);
 }
 .nc-btn:disabled {
   opacity: 0.45;
@@ -288,7 +450,7 @@ body {
 }
 .nc-btn-accent:hover:not(:disabled) {
   background: var(--nc-accent-wash);
-  border-color: rgba(34, 199, 214, 0.7);
+  border-color: var(--nc-accent-line-strong);
   color: var(--nc-accent-text-bright);
 }
 
@@ -298,31 +460,36 @@ body {
 }
 .nc-btn-danger:hover:not(:disabled) {
   background: var(--nc-danger-wash);
-  border-color: rgba(224, 112, 138, 0.6);
+  border-color: rgb(var(--nc-danger-rgb) / 0.6);
 }
 
 /* The pill play button — the one place the accent gets a glow. */
 .nc-btn-play {
-  height: 38px;
+  height: max(38px, var(--nc-control-h));
   padding: 0 18px;
-  border-radius: 999px;
-  border-color: rgba(34, 199, 214, 0.5);
+  border-radius: var(--nc-r-pill);
+  border-color: rgb(var(--nc-accent-rgb) / 0.5);
   color: var(--nc-accent-text-bright);
   font-size: 13.5px;
 }
 .nc-btn-play:hover:not(:disabled) {
   background: var(--nc-accent-wash);
+  border-color: var(--nc-accent-line-strong);
+  box-shadow: 0 0 22px var(--nc-accent-glow);
 }
 .nc-btn-play-lg {
-  height: 42px;
+  height: var(--nc-control-h-lg);
   padding: 0 20px;
   font-size: 14px;
-  box-shadow: 0 0 26px rgba(34, 199, 214, 0.14);
+  box-shadow: 0 0 26px rgb(var(--nc-accent-rgb) / 0.14);
+}
+.nc-btn-play-lg:hover:not(:disabled) {
+  box-shadow: 0 0 34px rgb(var(--nc-accent-rgb) / 0.3);
 }
 
 .nc-btn-icon {
-  width: 32px;
-  height: 32px;
+  width: var(--nc-icon-btn);
+  height: var(--nc-icon-btn);
   padding: 0;
   gap: 0;
   flex-shrink: 0;
@@ -336,8 +503,78 @@ body {
 }
 .nc-btn-ghost:hover:not(:disabled) {
   border-color: transparent;
-  background: rgba(233, 233, 237, 0.05);
+  background: var(--nc-hover);
   color: var(--nc-text);
+}
+
+/* The round transport play/pause — the accent ring with a lit centre. */
+.nc-transport-play {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid rgb(var(--nc-accent-rgb) / 0.55);
+  color: var(--nc-accent-text-bright);
+  cursor: pointer;
+  box-shadow: inset 0 0 22px rgb(var(--nc-accent-rgb) / 0.18);
+  transition: background-color var(--nc-dur-fast) ease, border-color var(--nc-dur-fast) ease,
+    box-shadow var(--nc-dur) ease, transform var(--nc-dur-fast) var(--nc-ease-out);
+}
+.nc-transport-play:hover:not(:disabled) {
+  background: var(--nc-accent-wash);
+  border-color: rgb(var(--nc-accent-rgb) / 0.85);
+  box-shadow: inset 0 0 22px rgb(var(--nc-accent-rgb) / 0.26), 0 0 20px var(--nc-accent-glow);
+}
+.nc-transport-play:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.nc-transport-play-lg {
+  width: 68px;
+  height: 68px;
+  box-shadow: inset 0 0 30px rgb(var(--nc-accent-rgb) / 0.18);
+}
+.nc-transport-play:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Opt-in press feedback for pressable things that aren't an `.nc-btn`. */
+.nc-press {
+  transition: transform var(--nc-dur-fast) var(--nc-ease-out);
+}
+.nc-press:active {
+  transform: scale(0.97);
+}
+
+/* The drag handle on a reorderable row: quiet until the row is pointed at. */
+.nc-grip {
+  cursor: grab;
+  opacity: 0.55;
+  border-radius: 6px;
+  transition: opacity var(--nc-dur-fast) ease, color var(--nc-dur-fast) ease,
+    background-color var(--nc-dur-fast) ease;
+}
+.nc-row-hover:hover .nc-grip,
+.nc-grip:focus-visible {
+  opacity: 1;
+}
+.nc-grip:hover {
+  color: var(--nc-text-soft) !important;
+  background: var(--nc-hover) !important;
+}
+.nc-grip:active {
+  cursor: grabbing;
+}
+@media (pointer: coarse) {
+  .nc-grip {
+    opacity: 1;
+  }
 }
 
 .nc-btn-block {
@@ -356,7 +593,7 @@ body {
   font-family: inherit;
   font-size: 13px;
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color var(--nc-dur-fast) ease;
 }
 .nc-link:hover {
   color: var(--nc-text);
@@ -378,7 +615,7 @@ body {
 .nc-textarea {
   width: 100%;
   box-sizing: border-box;
-  height: 38px;
+  height: var(--nc-input-h);
   padding: 0 12px;
   border-radius: var(--nc-r);
   background: var(--nc-sunken);
@@ -387,7 +624,13 @@ body {
   font-family: inherit;
   font-size: 13.5px;
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--nc-dur-fast) ease, box-shadow var(--nc-dur) ease,
+    background-color var(--nc-dur-fast) ease;
+}
+.nc-input:hover:not(:disabled):not(:focus),
+.nc-select:hover:not(:disabled):not(:focus),
+.nc-textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--nc-line-strong);
 }
 .nc-textarea {
   height: auto;
@@ -404,6 +647,7 @@ body {
 .nc-select:focus,
 .nc-textarea:focus {
   border-color: var(--nc-accent-line);
+  box-shadow: var(--nc-focus-ring);
 }
 .nc-input:disabled,
 .nc-select:disabled,
@@ -422,14 +666,18 @@ body {
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  height: 32px;
+  height: calc(var(--nc-control-h) - 2px);
   border-radius: var(--nc-r);
   background: var(--nc-panel);
   border: 1px solid var(--nc-line);
-  transition: border-color 0.15s ease;
+  transition: border-color var(--nc-dur-fast) ease, box-shadow var(--nc-dur) ease;
+}
+.nc-search:hover:not(:focus-within) {
+  border-color: var(--nc-line-strong);
 }
 .nc-search:focus-within {
   border-color: var(--nc-accent-line);
+  box-shadow: var(--nc-focus-ring);
 }
 .nc-search input {
   flex: 1;
@@ -478,7 +726,7 @@ body {
 }
 .nc-seg-opt {
   flex: 1;
-  height: 30px;
+  height: calc(var(--nc-control-h) - 4px);
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -486,7 +734,7 @@ body {
   font-family: inherit;
   font-size: 12.5px;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--nc-dur) ease, color var(--nc-dur) ease;
 }
 .nc-seg-opt:hover {
   color: var(--nc-text);
@@ -511,7 +759,7 @@ body {
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color var(--nc-dur-fast) ease, border-color var(--nc-dur-fast) ease;
 }
 .nc-pick:hover {
   background: var(--nc-panel-2);
@@ -530,6 +778,8 @@ body {
   align-items: center;
   justify-content: center;
   color: transparent;
+  transition: background-color var(--nc-dur-fast) ease, border-color var(--nc-dur-fast) ease,
+    color var(--nc-dur-fast) ease;
 }
 .nc-pick[aria-pressed='true'] .nc-pick-tick {
   border-color: var(--nc-accent-line);
@@ -546,7 +796,7 @@ body {
   border-radius: 999px;
   border: 1px solid var(--nc-line);
   font-family: var(--nc-mono);
-  font-size: 10.5px;
+  font-size: var(--nc-fs-2xs);
   letter-spacing: 0.06em;
   color: var(--nc-mut);
   white-space: nowrap;
@@ -589,7 +839,7 @@ body {
 }
 .nc-table-head {
   font-family: var(--nc-mono);
-  font-size: 10.5px;
+  font-size: var(--nc-fs-2xs);
   letter-spacing: 0.12em;
   color: var(--nc-dim);
   border-bottom: 1px solid var(--nc-line);
@@ -649,8 +899,10 @@ body {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  animation: ms-fade var(--nc-dur) ease-out;
 }
 .nc-dialog {
+  animation: ms-pop var(--nc-dur-slow) var(--nc-ease-out);
   width: 100%;
   border-radius: var(--nc-r-xl);
   background: var(--nc-panel);
@@ -670,7 +922,7 @@ body {
   background: linear-gradient(90deg, var(--nc-cy), var(--nc-bl), var(--nc-pu));
 }
 .nc-dialog-body {
-  padding: 26px 28px 28px;
+  padding: var(--nc-dialog-pad);
   overflow-y: auto;
 }
 
@@ -694,6 +946,153 @@ body {
   animation: ms-spin 0.8s linear infinite;
 }
 
+/* ── range (volume) ─────────────────────────────────────────────────────
+   A hairline track with a thumb that grows when you reach for it. The
+   filled share comes from `--nc-range-fill`, set inline per value. */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  --nc-range-fill: 0%;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: var(--nc-range-track);
+  border-radius: var(--nc-range-track);
+  background: linear-gradient(
+    90deg,
+    var(--nc-cy) 0%,
+    var(--nc-vi) var(--nc-range-fill),
+    rgb(var(--nc-ink-rgb) / 0.14) var(--nc-range-fill)
+  );
+}
+input[type='range']::-moz-range-track {
+  height: var(--nc-range-track);
+  border-radius: var(--nc-range-track);
+  border: none;
+  background: linear-gradient(
+    90deg,
+    var(--nc-cy) 0%,
+    var(--nc-vi) var(--nc-range-fill),
+    rgb(var(--nc-ink-rgb) / 0.14) var(--nc-range-fill)
+  );
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--nc-range-thumb);
+  height: var(--nc-range-thumb);
+  margin-top: calc((var(--nc-range-track) - var(--nc-range-thumb)) / 2);
+  border: none;
+  border-radius: 50%;
+  background: var(--nc-pale);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform var(--nc-dur-fast) var(--nc-ease-out), box-shadow var(--nc-dur) ease;
+}
+input[type='range']::-moz-range-thumb {
+  width: var(--nc-range-thumb);
+  height: var(--nc-range-thumb);
+  border: none;
+  border-radius: 50%;
+  background: var(--nc-pale);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  transition: transform var(--nc-dur-fast) var(--nc-ease-out), box-shadow var(--nc-dur) ease;
+}
+input[type='range']:hover::-webkit-slider-thumb,
+input[type='range']:active::-webkit-slider-thumb {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 5px rgb(var(--nc-accent-rgb) / 0.16);
+}
+input[type='range']:hover::-moz-range-thumb,
+input[type='range']:active::-moz-range-thumb {
+  transform: scale(1.25);
+  box-shadow: 0 0 0 5px rgb(var(--nc-accent-rgb) / 0.16);
+}
+
+/* ── loading placeholders ───────────────────────────────────────────────
+   A list that is loading shows the shape of what is coming rather than a
+   spinner in a void, so the page doesn't jump when the rows land. */
+.nc-skel {
+  display: block;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--nc-ink-rgb) / 0.06) 20%,
+    rgb(var(--nc-ink-rgb) / 0.12) 50%,
+    rgb(var(--nc-ink-rgb) / 0.06) 80%
+  );
+  background-size: 220% 100%;
+  animation: ms-shimmer 1.6s linear infinite;
+}
+.nc-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 14px;
+}
+
+/* ── empty state ────────────────────────────────────────────────────── */
+.nc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 44px 20px;
+  text-align: center;
+  animation: ms-fade var(--nc-dur-slow) ease-out;
+}
+.nc-empty-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--nc-line);
+  background: rgb(var(--nc-ink-rgb) / 0.03);
+  color: var(--nc-dim);
+}
+.nc-empty-title {
+  margin: 0;
+  font-size: var(--nc-fs-md);
+  font-weight: 500;
+  color: var(--nc-text-soft);
+}
+.nc-empty-hint {
+  margin: 0;
+  max-width: 36ch;
+  font-size: var(--nc-fs-sm);
+  line-height: 1.5;
+  color: var(--nc-mut);
+  text-wrap: pretty;
+}
+.nc-empty-compact {
+  align-items: flex-start;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+/* ── entrances ──────────────────────────────────────────────────────────
+   A view rises in; the rows of a list follow one another in, each a beat
+   behind the last, up to the eighth — after that they arrive together. */
+.nc-enter {
+  animation: ms-rise var(--nc-dur-slow) var(--nc-ease-out) both;
+}
+.nc-stagger > * {
+  animation: ms-rise var(--nc-dur-slow) var(--nc-ease-out) both;
+}
+.nc-stagger > :nth-child(2) { animation-delay: 30ms; }
+.nc-stagger > :nth-child(3) { animation-delay: 60ms; }
+.nc-stagger > :nth-child(4) { animation-delay: 90ms; }
+.nc-stagger > :nth-child(5) { animation-delay: 120ms; }
+.nc-stagger > :nth-child(6) { animation-delay: 150ms; }
+.nc-stagger > :nth-child(7) { animation-delay: 180ms; }
+.nc-stagger > :nth-child(n + 8) { animation-delay: 210ms; }
+
 /* ── studio shell ───────────────────────────────────────────────────────
    The sidebar is a column at desktop width and a slide-over drawer below it.
    The burger and the drawer's own close button swap in at the same breakpoint,
@@ -710,7 +1109,7 @@ body {
     inset: 0 auto 0 0;
     z-index: 50;
     transform: translateX(-100%);
-    transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform var(--nc-dur-slow) var(--nc-ease-out);
   }
   .nc-admin-sidebar.is-open {
     transform: translateX(0);
