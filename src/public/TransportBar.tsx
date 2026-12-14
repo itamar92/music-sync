@@ -5,6 +5,7 @@ import { useAudioPlayerContext } from '../context/AudioPlayerContext';
 import { Waveform } from '../components/nocturne/Waveform';
 import { LevelMeter } from '../components/nocturne/EqBars';
 import { Icon } from '../components/nocturne/icons';
+import { isExternalTrack, sourceLabel } from '../utils/externalSources';
 
 /**
  * The desktop transport — a permanent 96px footer under the whole app.
@@ -25,7 +26,9 @@ const volumeLabel = (volume: number): string =>
   volume <= 0.01 ? '-∞dB' : `${Math.round((volume - 1) * 30)}dB`;
 
 const trackFolder = (track: Track | null): string =>
-  track?.path?.split('/').slice(-2, -1)[0] || '';
+  track && isExternalTrack(track)
+    ? sourceLabel(track) || ''
+    : track?.path?.split('/').slice(-2, -1)[0] || '';
 
 export const TransportBar: React.FC = () => {
   const {

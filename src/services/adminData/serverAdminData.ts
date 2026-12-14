@@ -10,6 +10,7 @@ import {
   FolderFile,
   FolderInput,
   FolderStats,
+  LinkInput,
   PickedFile,
   PlaylistInput,
 } from './types';
@@ -28,6 +29,7 @@ class ServerAdminData implements AdminDataService {
     publicDataMigration: false,
     recursiveFolderSync: true,
     trackPicking: true,
+    externalLinks: true,
   };
 
   async stats(): Promise<AdminStats> {
@@ -103,6 +105,10 @@ class ServerAdminData implements AdminDataService {
 
   async removeTrack(playlistId: string, trackId: string): Promise<void> {
     await adminApi.removeTrack(playlistId, trackId);
+  }
+
+  async addLinks(playlistId: string, links: LinkInput[]): Promise<PlaylistRecord> {
+    return this.withTrackCount(await adminApi.addPlaylistItems(playlistId, links));
   }
 
   async addTracks(playlistId: string, files: PickedFile[]): Promise<PlaylistRecord> {

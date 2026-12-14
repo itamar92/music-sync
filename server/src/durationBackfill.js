@@ -21,6 +21,7 @@ const CANDIDATES = `
   FROM tracks
   WHERE duration_seconds = 0
     AND is_excluded = false
+    AND source_type = 'dropbox'
     AND duration_probe_attempts < $1
     AND (duration_probed_at IS NULL OR duration_probed_at < $2)
   ORDER BY updated_at DESC
@@ -38,7 +39,7 @@ export async function durationBackfillStatus() {
        COUNT(*) FILTER (WHERE duration_probe_attempts <  $1) AS pending,
        COUNT(*) FILTER (WHERE duration_probe_attempts >= $1) AS unreadable
      FROM tracks
-     WHERE duration_seconds = 0 AND is_excluded = false`,
+     WHERE duration_seconds = 0 AND is_excluded = false AND source_type = 'dropbox'`,
     [MAX_ATTEMPTS],
   );
   return {
@@ -80,7 +81,8 @@ async function run({ retryUnreadable }) {
   if (retryUnreadable) {
     await query(
       `UPDATE tracks SET duration_probe_attempts = 0, duration_probed_at = NULL
-       WHERE duration_seconds = 0 AND is_excluded = false AND duration_probe_attempts > 0`,
+       WHERE duration_seconds = 0 AND is_excluded = false AND source_type = 'dropbox'
+         AND duration_probe_attempts > 0`,
     );
   }
 

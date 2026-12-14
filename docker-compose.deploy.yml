@@ -44,6 +44,10 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Public https address of the site. Turns on the Claude connector at /mcp;
+      # leave empty to keep it off.
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      MCP_ALLOWED_REDIRECT_HOSTS: ${MCP_ALLOWED_REDIRECT_HOSTS:-}
     expose:
       - "8080"
 

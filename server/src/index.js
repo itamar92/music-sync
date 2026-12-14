@@ -4,6 +4,8 @@ import express from 'express';
 import { migrate, pool, query, waitForDatabase } from './db.js';
 import { isConfigured, startKeepalive, tokenStatus } from './dropbox.js';
 import { scheduleDurationBackfill } from './durationBackfill.js';
+import { mountMcp } from './mcp/index.js';
+import { pruneOAuth } from './mcp/oauthProvider.js';
 import adminRoutes from './routes/admin.js';
 import publicRoutes from './routes/public.js';
 import shareRoutes from './routes/share.js';
@@ -68,6 +70,9 @@ app.use('/api/public/share', shareRoutes);
 app.use('/api/public', publicRoutes);
 app.use('/api/admin', adminRoutes);
 
+// The Claude connector (/mcp and its OAuth endpoints). Off without PUBLIC_BASE_URL.
+mountMcp(app);
+
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
 // eslint-disable-next-line no-unused-vars -- Express needs the 4-arg signature.
@@ -101,7 +106,7 @@ async function start() {
   }
   startKeepalive();
 
-  const prune = setInterval(() => { pruneExpired(); }, PRUNE_INTERVAL_MS);
+  const prune = setInterval(() => { pruneExpired(); pruneOAuth(); }, PRUNE_INTERVAL_MS);
   prune.unref?.();
 
   // Catches every track that has been sitting at 0:00 — the whole library on

@@ -9,6 +9,7 @@ import { adminApi } from '../services/adminApiService';
 import { isServerMode } from '../services/dataMode';
 import { useOptionalUser } from './useOptionalUser';
 import { Track } from '../types';
+import { streamablePath } from '../utils/externalSources';
 
 /**
  * Loads the tracks behind a playlist.
@@ -152,7 +153,7 @@ export const usePlaylistTracks = (
           reader.prefetchStreamUrls(
             serverTracks
               .slice(0, 5)
-              .map((track) => track.path || track.filePath || '')
+              .map(streamablePath)
               .filter(Boolean)
           );
           return;

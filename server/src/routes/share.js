@@ -226,7 +226,8 @@ async function sharedPaths(collectionId, paths) {
     `SELECT DISTINCT t.file_path
      FROM tracks t
      JOIN playlists p ON p.id = t.playlist_id
-     WHERE t.file_path = ANY($1::text[]) AND p.collection_id = $2 AND ${LIVE_TRACK}`,
+     WHERE t.file_path = ANY($1::text[]) AND t.source_type = 'dropbox'
+       AND p.collection_id = $2 AND ${LIVE_TRACK}`,
     [paths, collectionId],
   );
   return new Set(rows.map((r) => r.file_path));

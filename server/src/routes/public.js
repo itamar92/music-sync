@@ -172,7 +172,8 @@ async function publicPaths(paths) {
      FROM tracks t
      JOIN playlists p         ON p.id = t.playlist_id
      LEFT JOIN collections c  ON c.id = p.collection_id
-     WHERE t.file_path = ANY($1::text[]) AND ${LIVE_TRACK} AND ${VISIBLE_PLAYLIST}`,
+     WHERE t.file_path = ANY($1::text[]) AND t.source_type = 'dropbox'
+       AND ${LIVE_TRACK} AND ${VISIBLE_PLAYLIST}`,
     [paths],
   );
   return new Set(rows.map((r) => r.file_path));

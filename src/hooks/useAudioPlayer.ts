@@ -9,6 +9,20 @@ import { useOptionalUser } from './useOptionalUser';
 import { useToast } from './useToast';
 import { useDocumentTitle } from './useDocumentTitle';
 import { trackEvent, trackError } from '../utils/monitoring';
+import { audioUrlFor, isExternalTrack, streamablePath } from '../utils/externalSources';
+
+/**
+ * A player outside the <audio> element (the YouTube embed) that the transport
+ * drives while one of its tracks is current. It registers itself on mount.
+ */
+export interface ExternalPlayer {
+  play: () => void;
+  pause: () => void;
+  seek: (seconds: number) => void;
+  setVolume: (volume: number) => void;
+}
+
+const isEmbedTrack = (track: Track | null | undefined): boolean => track?.sourceType === 'youtube';
 
 export const useAudioPlayer = () => {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -39,6 +53,12 @@ export const useAudioPlayer = () => {
   // Path of the track a dead-link recovery was already attempted for, so a
   // track that is genuinely broken fails once instead of retrying forever.
   const retriedPathRef = useRef<string | null>(null);
+
+  // Set by the YouTube embed while a YouTube track is current.
+  const externalPlayerRef = useRef<ExternalPlayer | null>(null);
+  const registerExternalPlayer = useCallback((player: ExternalPlayer | null) => {
+    externalPlayerRef.current = player;
+  }, []);
 
   // 🎵 Dynamic document title for mobile users
   useDocumentTitle({
@@ -82,6 +102,29 @@ export const useAudioPlayer = () => {
       audioRef.current.load();
     }
 
+    // Links that aren't in the connected Dropbox play straight from their own
+    // address and never touch the stream endpoints.
+    if (isExternalTrack(track)) {
+      // YouTube can't feed an <audio> element; the embed picks it up from
+      // state.currentTrack and plays it itself.
+      if (isEmbedTrack(track)) return;
+
+      const url = audioUrlFor(track);
+      if (!url || !audioRef.current) {
+        updateState({ isPlaying: false });
+        return;
+      }
+      // Arbitrary hosts don't send CORS headers, and a crossorigin element
+      // refuses to play their audio at all. Nothing reads the samples, so
+      // plain playback is all that's needed.
+      audioRef.current.removeAttribute('crossorigin');
+      audioRef.current.src = url;
+      audioRef.current.preload = 'metadata';
+      audioRef.current.load();
+      return;
+    }
+    if (audioRef.current) audioRef.current.crossOrigin = 'anonymous';
+
     try {
       if (track.path) {
         let streamUrl: string;
@@ -95,7 +138,7 @@ export const useAudioPlayer = () => {
           streamUrl = await reader.getTrackStreamUrl(track.path);
           const upcoming = playlist
             .slice(index + 1, index + 4)
-            .map((t) => t.path || '')
+            .map(streamablePath)
             .filter(Boolean);
           if (upcoming.length) {
             reader.prefetchStreamUrls(upcoming);
@@ -199,6 +242,11 @@ export const useAudioPlayer = () => {
   }, [updateState, user, playlist]);
 
   const play = useCallback(() => {
+    if (isEmbedTrack(state.currentTrack)) {
+      externalPlayerRef.current?.play();
+      updateState({ isPlaying: true });
+      return;
+    }
     if (audioRef.current && audioRef.current.readyState >= 3) {
       const playPromise = audioRef.current.play();
       
@@ -226,11 +274,16 @@ export const useAudioPlayer = () => {
   }, [updateState, state.currentTrack, state.currentTrackIndex]);
 
   const pause = useCallback(() => {
+    if (isEmbedTrack(state.currentTrack)) {
+      externalPlayerRef.current?.pause();
+      updateState({ isPlaying: false });
+      return;
+    }
     if (audioRef.current) {
       audioRef.current.pause();
       updateState({ isPlaying: false });
     }
-  }, [updateState]);
+  }, [updateState, state.currentTrack]);
 
   const togglePlayPause = useCallback(() => {
     if (state.isPlaying) {
@@ -272,6 +325,7 @@ export const useAudioPlayer = () => {
   }, [playlist, loadTrack, state.currentTrackIndex, user?.uid]);
 
   const setVolume = useCallback((volume: number) => {
+    externalPlayerRef.current?.setVolume(volume);
     if (audioRef.current) {
       audioRef.current.volume = volume;
       updateState({ volume });
@@ -279,12 +333,18 @@ export const useAudioPlayer = () => {
   }, [updateState]);
 
   const seek = useCallback((time: number) => {
+    if (isEmbedTrack(state.currentTrack)) {
+      const clampedTime = Math.max(0, state.duration > 0 ? Math.min(time, state.duration) : time);
+      externalPlayerRef.current?.seek(clampedTime);
+      updateState({ currentTime: clampedTime });
+      return;
+    }
     if (audioRef.current && isFinite(audioRef.current.duration)) {
       const clampedTime = Math.max(0, Math.min(time, audioRef.current.duration));
       audioRef.current.currentTime = clampedTime;
       updateState({ currentTime: clampedTime });
     }
-  }, [updateState]);
+  }, [updateState, state.currentTrack, state.duration]);
 
   const playTrackFromPlaylist = useCallback(async (track: Track, index: number) => {
     // Update preloader position when jumping to specific track
@@ -390,6 +450,11 @@ export const useAudioPlayer = () => {
       // file in Dropbox 404s every cached link before it expires. Recover by
       // re-requesting the URL with every cache tier bypassed, once per track.
       const track = currentTrackRef.current;
+      // A link outside Dropbox has no fresher URL to ask for: it just failed.
+      if (isExternalTrack(track)) {
+        updateState({ isPlaying: false });
+        return;
+      }
       if (!isServerMode || !track?.path || retriedPathRef.current === track.path) return;
       retriedPathRef.current = track.path;
 
@@ -501,6 +566,12 @@ export const useAudioPlayer = () => {
     };
   }, [updateState]);
 
+  /** The embed reports play/pause that happened inside its own frame. */
+  const setExternalPlaying = useCallback(
+    (isPlaying: boolean) => updateState({ isPlaying }),
+    [updateState]
+  );
+
   // Cleanup preloader on unmount
   useEffect(() => {
     return () => {
@@ -522,6 +593,8 @@ export const useAudioPlayer = () => {
     setVolume,
     seek,
     playTrackFromPlaylist,
+    registerExternalPlayer,
+    setExternalPlaying,
     // Toast notifications for UI feedback
     toasts,
     removeToast
