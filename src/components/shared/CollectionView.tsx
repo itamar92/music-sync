@@ -78,9 +78,6 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div className="nc-kicker" style={{ marginBottom: 10 }}>
-            Collection
-          </div>
           <h1 className="nc-h1" dir="auto" style={{ fontSize: 30, overflowWrap: 'anywhere' }}>
             {selectedCollection.displayName || selectedCollection.name}
           </h1>
@@ -147,13 +144,13 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 {/* On a phone the count moves under the name so the name gets the row. */}
                 {isMobile && (
                   <div className="nc-mono" style={{ fontSize: 10.5, color: 'var(--nc-dim)', marginTop: 2 }}>
-                    {playlist.trackCount || playlist.totalTracks || 0} TRACKS
+                    {playlist.trackCount || playlist.totalTracks || 0} tracks
                   </div>
                 )}
               </div>
               {!isMobile && (
                 <span className="nc-mono" style={{ fontSize: 11, color: 'var(--nc-dim)', flexShrink: 0 }}>
-                  {playlist.trackCount || playlist.totalTracks || 0} TRACKS
+                  {playlist.trackCount || playlist.totalTracks || 0} tracks
                 </span>
               )}
               <Icon name="caretRight" size={15} color="var(--nc-faint)" />

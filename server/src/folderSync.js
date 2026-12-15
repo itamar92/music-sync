@@ -110,7 +110,11 @@ export async function materialiseFolderTracks(folderId, playlistId, files = null
            duration_seconds = CASE WHEN t.dropbox_modified IS NULL
                                    THEN t.duration_seconds ELSE 0 END,
            duration_probe_attempts = CASE WHEN t.dropbox_modified IS NULL
-                                          THEN t.duration_probe_attempts ELSE 0 END
+                                          THEN t.duration_probe_attempts ELSE 0 END,
+           -- The same goes for the waveform: a new revision is decoded again.
+           peaks = CASE WHEN t.dropbox_modified IS NULL THEN t.peaks ELSE NULL END,
+           peaks_attempts = CASE WHEN t.dropbox_modified IS NULL
+                                 THEN t.peaks_attempts ELSE 0 END
        FROM (SELECT unnest($2::text[]) AS path, unnest($3::timestamptz[]) AS modified) AS f
        WHERE t.playlist_id = $1
          AND t.file_path = f.path

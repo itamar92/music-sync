@@ -2,26 +2,23 @@ import React from 'react';
 import { useDropboxConnection } from '../../hooks/useDropboxConnection';
 
 /**
- * The Dropbox connection pill in the header — a lit dot and a monospace
- * status. Deliberately small: it's reassurance, not a control.
+ * Says so when Dropbox can't be reached. A listener has no use for a
+ * permanent "connected" pill, so the badge only appears when something is
+ * wrong, in plain words.
  */
 export const SyncBadge: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const { connected, checking } = useDropboxConnection();
 
-  const text = checking ? 'CHECKING' : connected ? 'CONNECTED' : 'OFFLINE';
+  if (checking || connected) return null;
 
   return (
     <span
-      className={`nc-tag ${connected ? 'nc-tag-accent' : ''}`}
-      style={compact ? { padding: '4px 9px', fontSize: 9.5 } : { padding: '5px 10px', fontSize: 11 }}
-      title={
-        connected
-          ? 'Dropbox is reachable — tracks will stream'
-          : 'Dropbox is not reachable right now'
-      }
+      className="nc-tag nc-tag-danger"
+      role="status"
+      title="Dropbox is not reachable right now, so tracks may not play"
     >
-      <span className={`nc-dot ${connected ? 'nc-dot-live' : ''}`} style={{ width: 6, height: 6 }} />
-      {compact ? text : `DROPBOX · ${text}`}
+      <span className="nc-dot" style={{ background: 'currentColor' }} />
+      {compact ? 'Offline' : 'Dropbox unreachable'}
     </span>
   );
 };

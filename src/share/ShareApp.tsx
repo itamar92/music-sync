@@ -63,17 +63,9 @@ const Centered: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 /** Says what this page is, without offering a way anywhere else. */
 const SharedPill: React.FC = () => (
   <span
-    className="nc-mono"
-    style={{
-      fontSize: 11,
-      letterSpacing: '0.12em',
-      color: 'var(--nc-dim)',
-      border: '1px solid var(--nc-line)',
-      borderRadius: 999,
-      padding: '5px 12px',
-    }}
+    className="nc-tag"
   >
-    SHARED COLLECTION
+    Shared collection
   </span>
 );
 

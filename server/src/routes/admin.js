@@ -7,6 +7,7 @@ import { adminConfigured, checkAdminCredentials } from '../adminAuth.js';
 import { query, withTransaction } from '../db.js';
 import { listAudioFiles, listFolders, normalizePath } from '../dropbox.js';
 import { backfillDurations, durationBackfillStatus } from '../durationBackfill.js';
+import { backfillPeaks, peaksBackfillStatus } from '../peaksBackfill.js';
 import {
   fillFromFolders,
   insertPickedTracks,
@@ -101,6 +102,7 @@ router.get('/stats', asyncRoute(async (_req, res) => {
     tracks: Number(row.tracks),
     publicPlaylists: Number(row.public_playlists),
     durations: await durationBackfillStatus(),
+    peaks: await peaksBackfillStatus(),
   });
 }));
 
@@ -115,6 +117,12 @@ router.get('/stats', asyncRoute(async (_req, res) => {
 router.post('/durations/backfill', asyncRoute(async (req, res) => {
   backfillDurations({ retryUnreadable: Boolean(req.body?.retryUnreadable) });
   res.json({ success: true, ...(await durationBackfillStatus()) });
+}));
+
+/** Re-run the waveform sweep by hand; same contract as the duration route above. */
+router.post('/peaks/backfill', asyncRoute(async (req, res) => {
+  backfillPeaks({ retryUnreadable: Boolean(req.body?.retryUnreadable) });
+  res.json({ success: true, ...(await peaksBackfillStatus()) });
 }));
 
 // --- collections -------------------------------------------------------------

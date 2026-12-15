@@ -94,8 +94,6 @@ export const DisplayMark: React.FC<DisplayMarkProps> = ({
         position: 'relative',
         width,
         height,
-        filter:
-          'drop-shadow(0 0 22px rgba(34,184,214,0.35)) drop-shadow(0 0 60px rgba(61,13,96,0.45))',
       }}
     >
       <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', gap }}>
@@ -146,8 +144,7 @@ export const CollectionGlyph: React.FC<{ size: number }> = ({ size }) => (
       height: size,
       borderRadius: size * 0.2,
       flexShrink: 0,
-      background: 'linear-gradient(150deg, var(--nc-nv), #0d1020)',
-      border: '1px solid var(--nc-line)',
+      background: 'var(--nc-elev)',
       display: 'flex',
       alignItems: 'flex-end',
       justifyContent: 'center',

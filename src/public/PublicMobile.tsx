@@ -6,7 +6,7 @@ import { useAudioPlayerContext } from '../context/AudioPlayerContext';
 import { usePlaylistTracks } from '../hooks/usePlaylistTracks';
 import { RowDragState, rowDragState, useDragReorder } from '../hooks/useDragReorder';
 import { Waveform } from '../components/nocturne/Waveform';
-import { WaveMark, DisplayMark, CollectionGlyph } from '../components/nocturne/WaveMark';
+import { WaveMark, DisplayMark } from '../components/nocturne/WaveMark';
 import { EqBars } from '../components/nocturne/EqBars';
 import { FreshnessMark } from '../components/nocturne/FreshnessMark';
 import { Icon, IconName } from '../components/nocturne/icons';
@@ -190,36 +190,6 @@ const MobileHome: React.FC<{ library: PublicLibrary }> = ({ library }) => {
   return (
     <div style={{ padding: '6px 18px 24px' }}>
       <div style={{ position: 'relative', overflow: 'hidden', padding: '18px 0 26px' }}>
-        <div
-          style={{
-            position: 'absolute',
-            top: -70,
-            left: -40,
-            width: 340,
-            height: 300,
-            borderRadius: '50%',
-            background:
-              'var(--nc-halo-accent)',
-            filter: 'blur(18px)',
-            pointerEvents: 'none',
-            animation: 'ms-halo 6s ease-in-out infinite',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            top: 20,
-            right: -90,
-            width: 300,
-            height: 260,
-            borderRadius: '50%',
-            background: 'var(--nc-halo-violet)',
-            filter: 'blur(24px)',
-            pointerEvents: 'none',
-            animation: 'ms-halo 7.5s ease-in-out 1s infinite',
-          }}
-        />
-
         <div style={{ position: 'relative' }}>
           <div style={{ marginBottom: 'var(--nc-space-6)' }}>
             <DisplayMark width={196} height={80} glowGround="rgba(15,17,32,0.95)" />
@@ -260,15 +230,6 @@ const MobileHome: React.FC<{ library: PublicLibrary }> = ({ library }) => {
       </div>
 
       <div
-        className="nc-mono"
-        style={{ fontSize: 'var(--nc-fs-2xs)', letterSpacing: '0.14em', color: 'var(--nc-dim)', margin: '6px 0 12px' }}
-      >
-        {library.loading
-          ? 'LOADING LIBRARY…'
-          : `${String(library.collections.length).padStart(2, '0')} COLLECTIONS · STREAMING FROM DROPBOX`}
-      </div>
-
-      <div
         style={{
           display: 'flex',
           alignItems: 'baseline',
@@ -276,11 +237,9 @@ const MobileHome: React.FC<{ library: PublicLibrary }> = ({ library }) => {
           margin: 'var(--nc-space-4) 0 var(--nc-space-3)',
         }}
       >
-        <h2 className="nc-section-title" style={{ fontSize: 'var(--nc-fs-xs)' }}>
-          Collections
-        </h2>
-        <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)' }}>
-          {String(library.collections.length).padStart(2, '0')}
+        <h2 className="nc-section-title">Collections</h2>
+        <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-sm)', color: 'var(--nc-mut)' }}>
+          {library.loading ? 'Loading…' : library.collections.length}
         </span>
       </div>
 
@@ -292,13 +251,15 @@ const MobileHome: React.FC<{ library: PublicLibrary }> = ({ library }) => {
           <button
             key={item.id}
             onClick={() => library.selectCollection(item)}
-            className="nc-panel nc-panel-hover"
+            className="nc-row-hover nc-press"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 13,
-              padding: '12px 14px',
+              padding: 'var(--nc-space-2)',
               borderRadius: 'var(--nc-r-lg)',
+              background: 'none',
+              border: 'none',
               cursor: 'pointer',
               minHeight: 48,
               textAlign: 'left',
@@ -306,7 +267,7 @@ const MobileHome: React.FC<{ library: PublicLibrary }> = ({ library }) => {
               color: 'var(--nc-text)',
             }}
           >
-            <CollectionGlyph size={44} />
+            <PlaylistCover name={label(item)} imageUrl={item.coverImageUrl} size={52} radius="var(--nc-r)" />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div
                 className="nc-clamp2"
@@ -315,9 +276,11 @@ const MobileHome: React.FC<{ library: PublicLibrary }> = ({ library }) => {
               >
                 {label(item)}
               </div>
-              <div className="nc-truncate" dir="auto" style={{ fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-mut)' }}>
-                {item.description || 'Streaming from Dropbox'}
-              </div>
+              {item.description && (
+                <div className="nc-truncate" dir="auto" style={{ fontSize: 'var(--nc-fs-sm)', color: 'var(--nc-mut)' }}>
+                  {item.description}
+                </div>
+              )}
             </div>
             <Icon name="caretRight" size={15} color="var(--nc-faint)" />
           </button>
@@ -343,9 +306,6 @@ const MobileCollection: React.FC<{ library: PublicLibrary; collection: Collectio
         Collections
       </button>
 
-      <div className="nc-kicker" style={{ fontSize: 'var(--nc-fs-2xs)', marginBottom: 10 }}>
-        Collection
-      </div>
       <h1 className="nc-h1" dir="auto" style={{ fontSize: 'var(--nc-fs-2xl)', marginBottom: 10, lineHeight: 1.12 }}>
         {label(collection)}
       </h1>
@@ -379,16 +339,16 @@ const MobileCollection: React.FC<{ library: PublicLibrary; collection: Collectio
           display: 'flex',
           alignItems: 'center',
           gap: 'var(--nc-space-4)',
-          fontSize: 'var(--nc-fs-2xs)',
-          color: 'var(--nc-dim)',
-          marginBottom: 18,
+          fontSize: 'var(--nc-fs-sm)',
+          color: 'var(--nc-mut)',
+          marginBottom: 'var(--nc-space-6)',
         }}
       >
-        <span>{playlists.length} PLAYLISTS</span>
-        {totalTracks > 0 && <span>{totalTracks} TRACKS</span>}
+        <span>
+          {playlists.length} {playlists.length === 1 ? 'playlist' : 'playlists'}
+          {totalTracks > 0 && ` · ${totalTracks} tracks`}
+        </span>
       </div>
-
-      <div className="nc-rule nc-rule-tight" style={{ marginBottom: 'var(--nc-space-4)' }} />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--nc-space-2)' }}>
         {library.loadingPlaylists && (
@@ -401,17 +361,19 @@ const MobileCollection: React.FC<{ library: PublicLibrary; collection: Collectio
             hint="Playlists appear in this collection as soon as they are published."
           />
         )}
-        {playlists.map((playlist, index) => (
+        {playlists.map((playlist) => (
           <button
             key={playlist.id}
             onClick={() => library.openPlaylist(playlist)}
-            className="nc-panel nc-panel-hover"
+            className="nc-row-hover nc-press"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 13,
-              padding: '12px 14px',
+              padding: 'var(--nc-space-2)',
               borderRadius: 'var(--nc-r-lg)',
+              background: 'none',
+              border: 'none',
               cursor: 'pointer',
               minHeight: 48,
               textAlign: 'left',
@@ -419,9 +381,7 @@ const MobileCollection: React.FC<{ library: PublicLibrary; collection: Collectio
               color: 'var(--nc-text)',
             }}
           >
-            <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-dim)' }}>
-              {String(index + 1).padStart(2, '0')}
-            </span>
+            <PlaylistCover name={label(playlist)} imageUrl={playlist.coverImageUrl} size={52} radius="var(--nc-r)" />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div
                 className="nc-clamp2"
@@ -430,18 +390,13 @@ const MobileCollection: React.FC<{ library: PublicLibrary; collection: Collectio
               >
                 {label(playlist)}
               </div>
-              <div
-                className="nc-truncate"
-                dir="auto"
-                style={{ fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-mut)', marginBottom: 6 }}
-              >
-                {playlist.description || playlist.folderPath || 'Synced folder'}
+              <div className="nc-truncate" dir="auto" style={{ fontSize: 'var(--nc-fs-sm)', color: 'var(--nc-mut)' }}>
+                {[playlist.totalTracks ? `${playlist.totalTracks} tracks` : '', playlist.description || '']
+                  .filter(Boolean)
+                  .join(' · ')}
               </div>
-              <Waveform seed={playlist.id + playlist.name} kind="playlist" height={18} />
             </div>
-            <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-muted)' }}>
-              {playlist.totalTracks ?? ''}
-            </span>
+            <Icon name="caretRight" size={15} color="var(--nc-faint)" />
           </button>
         ))}
       </div>
@@ -530,13 +485,8 @@ const MobilePlaylist: React.FC<{
             name={label(playlist)}
             imageUrl={playlist.coverImageUrl}
             size={112}
-            caption={tracks.length ? String(tracks.length) : undefined}
-            style={{ boxShadow: 'var(--nc-shadow-sm)' }}
           />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div className="nc-kicker" style={{ fontSize: 'var(--nc-fs-2xs)', marginBottom: 'var(--nc-space-2)' }}>
-              Playlist
-            </div>
             <h1
               dir="auto"
               style={{
@@ -552,7 +502,9 @@ const MobilePlaylist: React.FC<{
               {label(playlist)}
             </h1>
             <div className="nc-truncate" dir="auto" style={{ fontSize: 12.5, color: 'var(--nc-mut)' }}>
-              {playlist.description || playlist.folderPath || 'Synced from Dropbox'}
+              {loading
+                ? 'Loading…'
+                : `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} · ${calculatePlaylistDuration(tracks)}`}
             </div>
           </div>
         </div>
@@ -588,9 +540,6 @@ const MobilePlaylist: React.FC<{
               style={syncing ? { animation: 'ms-spin 0.8s linear infinite' } : undefined}
             />
           </button>
-          <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)' }}>
-            {loading ? 'LOADING…' : `${tracks.length} · ${calculatePlaylistDuration(tracks)}`}
-          </span>
         </div>
       </div>
 
@@ -714,7 +663,6 @@ const MobileTrackRow: React.FC<{
             bottom: 6,
             width: 2,
             background: 'var(--nc-cy)',
-            boxShadow: '0 0 10px var(--nc-cy)',
           }}
         />
       </>
@@ -746,7 +694,7 @@ const MobileTrackRow: React.FC<{
           transition: 'opacity var(--nc-dur-fast) ease',
         }}
       >
-        {String(index + 1).padStart(2, '0')}
+        {index + 1}
       </span>
       <EqBars opacity={playing ? 1 : 0} />
     </button>
@@ -767,6 +715,7 @@ const MobileTrackRow: React.FC<{
       </div>
       <Waveform
         seed={track.name}
+        peaks={track.peaks}
         kind="row"
         progress={progress}
         live={current}
@@ -841,7 +790,7 @@ const MobileSearch: React.FC<{ library: PublicLibrary }> = ({ library }) => {
 
       {library.filteredCollections.length > 0 && (
         <>
-          <h2 className="nc-section-title" style={{ fontSize: 'var(--nc-fs-xs)', marginBottom: 'var(--nc-space-3)' }}>
+          <h2 className="nc-section-title" style={{ marginBottom: 'var(--nc-space-3)' }}>
             Collections
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 22 }}>
@@ -865,16 +814,13 @@ const MobileSearch: React.FC<{ library: PublicLibrary }> = ({ library }) => {
                   color: 'var(--nc-text)',
                 }}
               >
-                <CollectionGlyph size={38} />
+                <PlaylistCover name={label(item)} imageUrl={item.coverImageUrl} size={38} radius="var(--nc-r)" />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="nc-clamp2" dir="auto" style={{ fontSize: 'var(--nc-fs-md)', lineHeight: 1.3 }}>
                     {label(item)}
                   </div>
-                  <div
-                    className="nc-truncate nc-mono"
-                    style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)' }}
-                  >
-                    COLLECTION
+                  <div className="nc-truncate" style={{ fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-mut)' }}>
+                    Collection
                   </div>
                 </div>
                 <Icon name="caretRight" size={14} color="var(--nc-faint)" />
@@ -884,7 +830,7 @@ const MobileSearch: React.FC<{ library: PublicLibrary }> = ({ library }) => {
         </>
       )}
 
-      <h2 className="nc-section-title" style={{ fontSize: 'var(--nc-fs-xs)', marginBottom: 'var(--nc-space-3)' }}>
+      <h2 className="nc-section-title" style={{ marginBottom: 'var(--nc-space-3)' }}>
         {needle ? 'Playlists' : 'Recently synced'}
       </h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -925,16 +871,10 @@ const MobileSearch: React.FC<{ library: PublicLibrary }> = ({ library }) => {
               <div className="nc-clamp2" dir="auto" style={{ fontSize: 'var(--nc-fs-md)', lineHeight: 1.3 }}>
                 {label(item)}
               </div>
-              <div
-                className="nc-truncate nc-mono"
-                style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)' }}
-              >
-                {(item.folderPath || 'PLAYLIST').toUpperCase()}
+              <div className="nc-truncate" style={{ fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-mut)' }}>
+                {item.totalTracks ? `Playlist · ${item.totalTracks} tracks` : 'Playlist'}
               </div>
             </div>
-            <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)' }}>
-              {item.totalTracks ?? ''}
-            </span>
           </button>
         ))}
       </div>

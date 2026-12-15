@@ -194,14 +194,9 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
           name={title}
           imageUrl={playlist.coverImageUrl}
           size={isMobile ? 112 : 168}
-          style={{ boxShadow: 'var(--nc-shadow-md)' }}
         />
 
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="nc-kicker" style={{ marginBottom: 10 }}>
-            Playlist
-          </div>
-
           {editingTitle ? (
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
               <input
@@ -298,10 +293,10 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
               <Icon name="play" size={15} />
               Play
             </button>
-            <span className="nc-mono" style={{ fontSize: 11.5, color: 'var(--nc-dim)' }}>
+            <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-sm)', color: 'var(--nc-mut)' }}>
               {loading
-                ? 'LOADING…'
-                : `${tracks.length} TRACKS · ${calculatePlaylistDuration(tracks)}`}
+                ? 'Loading…'
+                : `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} · ${calculatePlaylistDuration(tracks)}`}
             </span>
           </div>
         </div>
@@ -319,18 +314,16 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
             gridTemplateColumns: canEdit ? '44px 24px 1fr 1.1fr 74px 34px' : '44px 1fr 1.1fr 74px',
             alignItems: 'center',
             gap: 16,
-            padding: '0 14px 9px',
-            fontSize: 10.5,
-            letterSpacing: '0.12em',
-            color: 'var(--nc-dim)',
-            borderBottom: '1px solid var(--nc-line)',
+            padding: '0 14px var(--nc-space-2)',
+            fontSize: 'var(--nc-fs-xs)',
+            color: 'var(--nc-mut)',
           }}
         >
           <span>#</span>
           {canEdit && <span />}
-          <span>TITLE</span>
-          <span>WAVEFORM</span>
-          <span style={{ textAlign: 'right' }}>TIME</span>
+          <span>Title</span>
+          <span>Click to jump</span>
+          <span style={{ textAlign: 'right' }}>Time</span>
           {canEdit && <span />}
         </div>
       )}
@@ -376,8 +369,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                     style={{
                       position: 'absolute',
                       inset: 0,
-                      background:
-                        'linear-gradient(90deg, rgba(34,184,214,0.10), rgba(61,13,96,0.06))',
+                      background: 'var(--nc-row-current)',
                     }}
                   />
                   <div
@@ -388,7 +380,6 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                       bottom: 6,
                       width: 2,
                       background: 'var(--nc-cy)',
-                      boxShadow: '0 0 10px var(--nc-cy)',
                     }}
                   />
                 </>
@@ -419,7 +410,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                     opacity: playing ? 0 : 1,
                   }}
                 >
-                  {String(index + 1).padStart(2, '0')}
+                  {index + 1}
                 </span>
                 <EqBars opacity={playing ? 1 : 0} />
               </button>
@@ -509,6 +500,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                 {isMobile && (
                   <Waveform
                     seed={track.name}
+                    peaks={track.peaks}
                     kind="row"
                     progress={current ? progress : 0}
                     live={current}
@@ -523,6 +515,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
               {!isMobile && (
                 <Waveform
                   seed={track.name}
+                  peaks={track.peaks}
                   kind="row"
                   progress={current ? progress : 0}
                   live={current}

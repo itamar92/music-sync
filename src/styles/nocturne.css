@@ -2,8 +2,9 @@
  * Nocturne — the MusicSync interface layer.
  *
  * A quiet, dense dark UI: near-neutral blue-grey grounds, Inter at medium
- * weight, 8-10px radii, and the accent used as a line and a glow rather than
- * a flood. Buttons are outlined, never filled. Contrast comes from the tonal
+ * weight, 8-10px radii, and the accent used as a line and a flat fill rather
+ * than a flood or a glow. Buttons are outlined; the transport play button is
+ * the one filled control. Contrast comes from the tonal
  * ramp, not from saturation.
  *
  * Every colour, radius and motion value in the app should come from a token
@@ -96,7 +97,7 @@
   --nc-glass-deep: rgb(var(--nc-bg-deep-rgb) / 0.92);
   --nc-glass-panel: rgb(var(--nc-panel-rgb) / 0.94);
   /* The full-height ground of the now-playing sheet and overlay. */
-  --nc-sheet: linear-gradient(180deg, #141930 0%, #0c0e1c 100%);
+  --nc-sheet: #10131f;
   --nc-hover: rgb(var(--nc-ink-rgb) / 0.045);
   --nc-pressed: rgb(var(--nc-ink-rgb) / 0.075);
 
@@ -123,7 +124,7 @@
   --nc-accent-text-dim: #8fdfe8;
   --nc-focus-ring: 0 0 0 3px rgb(var(--nc-accent-rgb) / 0.18);
   /* The cyan → blue → violet line: dialog seams, progress hairlines. */
-  --nc-spectrum: linear-gradient(90deg, var(--nc-cy), var(--nc-bl), var(--nc-vi));
+  --nc-spectrum: var(--nc-cy);
   /* Ink for labels printed on artwork. */
   --nc-on-art: rgb(var(--nc-pale-rgb) / 0.6);
 
@@ -155,8 +156,8 @@
   --nc-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --nc-ease-in-out: cubic-bezier(0.45, 0, 0.25, 1);
 
-  /* ── the page gradient, shared by every full-height surface ────────── */
-  --nc-page: radial-gradient(1200px 600px at 12% -10%, #1a2246 0%, #101220 60%, #0d0f1a 100%);
+  /* ── the page ground, shared by every full-height surface ───────────── */
+  --nc-page: var(--nc-bg);
 
   /* ═══ COMPONENT ═══════════════════════════════════════════════════════ */
 
@@ -166,16 +167,8 @@
   --nc-icon-btn: 32px;
   --nc-row-radius: 9px;
   /* The wash behind the row that is playing, and behind the rail's selection. */
-  --nc-row-current: linear-gradient(90deg, rgba(34, 184, 214, 0.1), rgba(61, 13, 96, 0.06));
-  --nc-row-selected: linear-gradient(90deg, rgba(34, 184, 214, 0.16), rgba(61, 13, 96, 0.1));
-  /* The two soft lights behind the home hero. */
-  --nc-halo-accent: radial-gradient(
-    closest-side,
-    rgba(34, 184, 214, 0.18),
-    rgba(31, 111, 196, 0.09) 45%,
-    transparent 72%
-  );
-  --nc-halo-violet: radial-gradient(closest-side, rgba(61, 13, 96, 0.3), transparent 70%);
+  --nc-row-current: rgb(var(--nc-accent-rgb) / 0.08);
+  --nc-row-selected: rgb(var(--nc-accent-rgb) / 0.12);
   --nc-range-track: 3px;
   --nc-range-thumb: 11px;
   --nc-dialog-pad: 26px 28px 28px;
@@ -340,54 +333,32 @@ button,
   background: var(--nc-pressed);
 }
 
-/* A rule that fades to transparent at both ends rather than stopping
-   cleanly — 48px of falloff a side. */
+/* A divider is a step in tone, not a line: .nc-rule is kept as a spacer. */
 .nc-rule {
-  height: 1px;
+  height: 0;
   border: 0;
   margin: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(233, 233, 237, 0.14) 48px,
-    rgba(233, 233, 237, 0.14) calc(100% - 48px),
-    transparent
-  );
-}
-.nc-rule-tight {
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(233, 233, 237, 0.14) 32px,
-    rgba(233, 233, 237, 0.14) calc(100% - 32px),
-    transparent
-  );
 }
 
 /* ── type helpers ───────────────────────────────────────────────────── */
+/* Times and counts must not jitter as their digits change. The text face
+   with tabular figures, not a monospace costume. */
 .nc-mono {
-  font-family: var(--nc-mono);
-  /* Times and counts must not jitter as their digits change. */
   font-variant-numeric: tabular-nums;
 }
 
-/* The small tracked-out label that sits above a heading. */
+/* A quiet context line ("Now playing · Karniband"), sentence case. */
 .nc-kicker {
-  font-family: var(--nc-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  color: var(--nc-dim);
-  text-transform: uppercase;
+  font-size: var(--nc-fs-sm);
+  color: var(--nc-mut);
 }
 
-/* The uppercase section heading used above lists. */
+/* The heading above a list, in sentence case at a readable size. */
 .nc-section-title {
   margin: 0;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--nc-mut);
+  font-size: var(--nc-fs-md);
+  font-weight: 600;
+  color: var(--nc-text-soft);
 }
 
 .nc-h1 {
@@ -463,7 +434,7 @@ button,
   border-color: rgb(var(--nc-danger-rgb) / 0.6);
 }
 
-/* The pill play button — the one place the accent gets a glow. */
+/* The pill play button. */
 .nc-btn-play {
   height: max(38px, var(--nc-control-h));
   padding: 0 18px;
@@ -475,16 +446,11 @@ button,
 .nc-btn-play:hover:not(:disabled) {
   background: var(--nc-accent-wash);
   border-color: var(--nc-accent-line-strong);
-  box-shadow: 0 0 22px var(--nc-accent-glow);
 }
 .nc-btn-play-lg {
   height: var(--nc-control-h-lg);
   padding: 0 20px;
   font-size: 14px;
-  box-shadow: 0 0 26px rgb(var(--nc-accent-rgb) / 0.14);
-}
-.nc-btn-play-lg:hover:not(:disabled) {
-  box-shadow: 0 0 34px rgb(var(--nc-accent-rgb) / 0.3);
 }
 
 .nc-btn-icon {
@@ -507,7 +473,7 @@ button,
   color: var(--nc-text);
 }
 
-/* The round transport play/pause — the accent ring with a lit centre. */
+/* The round transport play/pause — a flat accent disc. */
 .nc-transport-play {
   position: relative;
   display: flex;
@@ -518,18 +484,15 @@ button,
   height: 44px;
   padding: 0;
   border-radius: 50%;
-  background: transparent;
-  border: 1px solid rgb(var(--nc-accent-rgb) / 0.55);
-  color: var(--nc-accent-text-bright);
+  background: var(--nc-cy);
+  border: none;
+  color: var(--nc-bg-deep);
   cursor: pointer;
-  box-shadow: inset 0 0 22px rgb(var(--nc-accent-rgb) / 0.18);
   transition: background-color var(--nc-dur-fast) ease, border-color var(--nc-dur-fast) ease,
     box-shadow var(--nc-dur) ease, transform var(--nc-dur-fast) var(--nc-ease-out);
 }
 .nc-transport-play:hover:not(:disabled) {
-  background: var(--nc-accent-wash);
-  border-color: rgb(var(--nc-accent-rgb) / 0.85);
-  box-shadow: inset 0 0 22px rgb(var(--nc-accent-rgb) / 0.26), 0 0 20px var(--nc-accent-glow);
+  background: var(--nc-accent-text-bright);
 }
 .nc-transport-play:active:not(:disabled) {
   transform: scale(0.94);
@@ -537,10 +500,10 @@ button,
 .nc-transport-play-lg {
   width: 68px;
   height: 68px;
-  box-shadow: inset 0 0 30px rgb(var(--nc-accent-rgb) / 0.18);
 }
 .nc-transport-play:disabled {
-  opacity: 0.45;
+  background: var(--nc-elev);
+  color: var(--nc-dim);
   cursor: not-allowed;
 }
 
@@ -693,12 +656,11 @@ button,
   color: var(--nc-dim);
 }
 .nc-kbd {
-  font-family: var(--nc-mono);
-  font-size: 10px;
+  font-size: var(--nc-fs-2xs);
   color: var(--nc-dim);
-  border: 1px solid var(--nc-line);
+  background: var(--nc-hover);
   border-radius: 4px;
-  padding: 1px 4px;
+  padding: 2px 5px;
 }
 
 /* iOS Safari zooms the whole page when a focused input's font-size is under
@@ -794,21 +756,17 @@ button,
   gap: 6px;
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--nc-line);
-  font-family: var(--nc-mono);
-  font-size: var(--nc-fs-2xs);
-  letter-spacing: 0.06em;
-  color: var(--nc-mut);
+  background: var(--nc-hover);
+  font-size: var(--nc-fs-xs);
+  color: var(--nc-muted);
   white-space: nowrap;
 }
 .nc-tag-accent {
-  background: rgba(34, 184, 214, 0.08);
-  border-color: var(--nc-accent-line-soft);
+  background: var(--nc-accent-wash);
   color: var(--nc-accent-text-dim);
 }
 .nc-tag-danger {
   background: var(--nc-danger-wash);
-  border-color: var(--nc-danger-line);
   color: var(--nc-danger);
 }
 
@@ -822,12 +780,10 @@ button,
 }
 .nc-dot-live {
   background: var(--nc-cy);
-  box-shadow: 0 0 8px var(--nc-cy);
 }
 /* Freshness LED: green so it never reads as "now playing", which is cyan. */
 .nc-dot-fresh {
   background: var(--nc-fresh);
-  box-shadow: 0 0 8px var(--nc-fresh);
 }
 
 /* ── tables ─────────────────────────────────────────────────────────── */
@@ -838,10 +794,8 @@ button,
   background: var(--nc-panel);
 }
 .nc-table-head {
-  font-family: var(--nc-mono);
-  font-size: var(--nc-fs-2xs);
-  letter-spacing: 0.12em;
-  color: var(--nc-dim);
+  font-size: var(--nc-fs-xs);
+  color: var(--nc-mut);
   border-bottom: 1px solid var(--nc-line);
 }
 .nc-table-row {
@@ -864,7 +818,7 @@ button,
   margin-bottom: 10px;
 }
 .nc-stat-value {
-  font-family: var(--nc-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 30px;
   line-height: 1;
   color: var(--nc-text);
@@ -877,13 +831,11 @@ button,
   gap: 14px;
   padding: 13px 18px;
   border-radius: var(--nc-r-md);
-  border: 1px solid var(--nc-accent-line-soft);
-  background: linear-gradient(90deg, rgba(34, 184, 214, 0.09), rgba(23, 64, 143, 0.06));
+  background: var(--nc-accent-wash);
   font-size: 13px;
   color: var(--nc-text);
 }
 .nc-notice-danger {
-  border-color: var(--nc-danger-line);
   background: var(--nc-danger-wash);
   color: var(--nc-danger);
 }
@@ -915,11 +867,10 @@ button,
   display: flex;
   flex-direction: column;
 }
-/* The 2px spectrum hairline that caps every dialog. */
+/* Dialogs used to carry a spectrum hairline; the class stays so markup
+   keeps working, but it draws nothing. */
 .nc-dialog-seam {
-  height: 2px;
-  flex-shrink: 0;
-  background: linear-gradient(90deg, var(--nc-cy), var(--nc-bl), var(--nc-pu));
+  display: none;
 }
 .nc-dialog-body {
   padding: var(--nc-dialog-pad);
@@ -927,31 +878,23 @@ button,
 }
 
 /* ── artwork ────────────────────────────────────────────────────────── */
-/* Generated cover ground — navy folding into violet. */
+/* Generated cover ground — one flat navy. */
 .nc-art {
-  background: linear-gradient(155deg, #17408f 0%, #1c1338 55%, #3d0d60 100%);
-  border: 1px solid var(--nc-line);
+  background: var(--nc-nv);
   overflow: hidden;
   position: relative;
   flex-shrink: 0;
 }
 
-/* A playlist's generated cover (components/nocturne/PlaylistCover). The two
-   ground colours and the angle arrive as custom properties, picked from the
-   playlist's name, so no two neighbours need look alike. */
+/* A playlist's generated cover (components/nocturne/PlaylistCover). Its flat
+   ground colour arrives as a custom property picked from the playlist's
+   name, so no two neighbours need look alike. */
 .nc-cover {
   position: relative;
   flex-shrink: 0;
   overflow: hidden;
   container-type: inline-size;
-  border: 1px solid var(--nc-line);
-  background:
-    radial-gradient(120% 90% at 0% 0%, rgb(var(--nc-pale-rgb) / 0.16), transparent 55%),
-    linear-gradient(
-      var(--nc-cover-angle, 155deg),
-      var(--nc-cover-from, var(--nc-nv)),
-      var(--nc-cover-to, var(--nc-pu))
-    );
+  background: var(--nc-cover-from, var(--nc-nv));
 }
 .nc-cover-img {
   display: block;
@@ -968,7 +911,7 @@ button,
   opacity: 0.8;
 }
 /* The initials are set over the waveform, the way the wordmark sits on its
-   bars; a soft shadow of the ground colour keeps them clear of the bars. */
+   bars. */
 .nc-cover-initials {
   position: absolute;
   inset: 0;
@@ -985,15 +928,6 @@ button,
 }
 .nc-cover-lg .nc-cover-initials {
   font-size: 36cqw;
-  text-shadow: 0 0 14px var(--nc-cover-to, var(--nc-pu)), 0 2px 10px rgba(0, 0, 0, 0.35);
-}
-.nc-cover-caption {
-  position: absolute;
-  top: 8cqw;
-  left: 9cqw;
-  font-size: var(--nc-fs-2xs);
-  letter-spacing: 0.14em;
-  color: var(--nc-on-art);
 }
 .nc-cover-over {
   position: absolute;
@@ -1030,7 +964,7 @@ input[type='range']::-webkit-slider-runnable-track {
   background: linear-gradient(
     90deg,
     var(--nc-cy) 0%,
-    var(--nc-vi) var(--nc-range-fill),
+    var(--nc-cy) var(--nc-range-fill),
     rgb(var(--nc-ink-rgb) / 0.14) var(--nc-range-fill)
   );
 }
@@ -1041,7 +975,7 @@ input[type='range']::-moz-range-track {
   background: linear-gradient(
     90deg,
     var(--nc-cy) 0%,
-    var(--nc-vi) var(--nc-range-fill),
+    var(--nc-cy) var(--nc-range-fill),
     rgb(var(--nc-ink-rgb) / 0.14) var(--nc-range-fill)
   );
 }
@@ -1085,6 +1019,7 @@ input[type='range']:active::-moz-range-thumb {
 .nc-skel {
   display: block;
   border-radius: 5px;
+  /* The loading shimmer is the one moving gradient. taste-skill-ignore */
   background: linear-gradient(
     90deg,
     rgb(var(--nc-ink-rgb) / 0.06) 20%,

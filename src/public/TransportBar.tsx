@@ -4,7 +4,6 @@ import { formatTime } from '../utils/formatTime';
 import { useAudioPlayerContext } from '../context/AudioPlayerContext';
 import { Waveform } from '../components/nocturne/Waveform';
 import { PlaylistCover } from '../components/nocturne/PlaylistCover';
-import { LevelMeter } from '../components/nocturne/EqBars';
 import { Icon } from '../components/nocturne/icons';
 import { isExternalTrack, sourceLabel } from '../utils/externalSources';
 
@@ -15,10 +14,6 @@ import { isExternalTrack, sourceLabel } from '../utils/externalSources';
  * first track starts; in that idle state the controls are disabled and the
  * waveform draws a flat placeholder.
  */
-
-/** Volume as a rough dB trim, matching how a DAW fader reads. */
-const volumeLabel = (volume: number): string =>
-  volume <= 0.01 ? '-∞dB' : `${Math.round((volume - 1) * 30)}dB`;
 
 const trackFolder = (track: Track | null): string =>
   track && isExternalTrack(track)
@@ -139,6 +134,7 @@ export const TransportBar: React.FC = () => {
         </span>
         <Waveform
           seed={track?.name || 'musicsync-idle'}
+          peaks={track?.peaks}
           kind="transport"
           progress={progress}
           live={hasTrack}
@@ -163,7 +159,6 @@ export const TransportBar: React.FC = () => {
           justifyContent: 'flex-end',
         }}
       >
-        <LevelMeter active={state.isPlaying} />
         <Icon name="volume" size={17} color="var(--nc-muted)" />
         <input
           type="range"
@@ -181,9 +176,6 @@ export const TransportBar: React.FC = () => {
             } as React.CSSProperties
           }
         />
-        <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)', width: 40 }}>
-          {volumeLabel(state.volume)}
-        </span>
         <button
           className="nc-btn nc-btn-ghost nc-btn-icon"
           onClick={() => setExpanded(true)}
@@ -279,6 +271,7 @@ export const NowPlayingOverlay: React.FC = () => {
           <div>
             <Waveform
               seed={track.name}
+              peaks={track.peaks}
               kind="hero"
               progress={progress}
               live
@@ -375,9 +368,9 @@ export const QueueRow: React.FC<QueueRowProps> = ({ index, name, duration, curre
     )}
     <span
       className="nc-mono"
-      style={{ position: 'relative', fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)', width: 18 }}
+      style={{ position: 'relative', fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-mut)', width: 18 }}
     >
-      {String(index + 1).padStart(2, '0')}
+      {index + 1}
     </span>
     <span
       className="nc-truncate"

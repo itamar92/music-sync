@@ -171,7 +171,7 @@ export const NowPlayingSheet: React.FC = () => {
         <span
           className="nc-kicker nc-truncate"
           dir="auto"
-          style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '0 10px', fontSize: 'var(--nc-fs-2xs)' }}
+          style={{ flex: 1, minWidth: 0, textAlign: 'center', padding: '0 10px' }}
         >
           {context.collectionName || context.playlistName || 'Now playing'}
         </span>
@@ -201,7 +201,7 @@ export const NowPlayingSheet: React.FC = () => {
             padding: '0 14px 24px',
           }}
         >
-          <div className="nc-kicker" style={{ padding: '6px 8px 12px', fontSize: 'var(--nc-fs-2xs)' }}>
+          <div className="nc-kicker" style={{ padding: '6px 8px 12px' }}>
             Up next{context.playlistName ? ` · ${context.playlistName}` : ''}
           </div>
           <div
@@ -266,6 +266,7 @@ export const NowPlayingSheet: React.FC = () => {
           <div>
             <Waveform
               seed={track.name}
+              peaks={track.peaks}
               kind="hero"
               progress={progress}
               live
