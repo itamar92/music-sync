@@ -167,13 +167,21 @@ function approvalPage({ requestId, clientName, redirectHost, error }) {
 </html>`;
 }
 
-function sendPage(res, status, html) {
+/**
+ * `redirectUri` is where the approval form's response redirects to. CSP
+ * form-action also governs redirects after a form submits, so without that
+ * origin the browser blocks the hop back to Claude: the code is issued, the
+ * page stays put, and the next click finds the request already used.
+ */
+function sendPage(res, status, html, redirectUri) {
+  const formAction = ["'self'"];
+  if (redirectUri) formAction.push(new URL(redirectUri).origin);
   res.status(status);
   res.set('Content-Type', 'text/html; charset=utf-8');
   res.set('Cache-Control', 'no-store');
   // The page takes the admin password: never let another site frame it.
   res.set('X-Frame-Options', 'DENY');
-  res.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+  res.set('Content-Security-Policy', `default-src 'none'; style-src 'unsafe-inline'; form-action ${formAction.join(' ')}; frame-ancestors 'none'; base-uri 'none'`);
   res.send(html);
 }
 
@@ -265,7 +273,7 @@ export function createOAuthProvider({ resourceUrl }) {
         requestId,
         clientName: client.client_name || 'An app',
         redirectHost: new URL(params.redirectUri).host,
-      }));
+      }), params.redirectUri);
     },
 
     async challengeForAuthorizationCode(client, code) {
@@ -380,7 +388,7 @@ export function createOAuthProvider({ resourceUrl }) {
           clientName: entry.clientName,
           redirectHost: new URL(entry.redirectUri).host,
           error,
-        }));
+        }), entry.redirectUri);
 
       if (loginBlocked(ip)) return retry(429, 'Too many wrong attempts. Wait 15 minutes and try again.');
       if (!(await checkAdminCredentials(req.body?.email, req.body?.password))) {
