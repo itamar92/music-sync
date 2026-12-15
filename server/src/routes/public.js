@@ -9,6 +9,7 @@ import { query } from '../db.js';
 import { syncPlaylistFolders } from '../folderSync.js';
 import { toCollection, toPlaylist, toTrack } from '../mappers.js';
 import { getStreamUrl, getStreamUrls } from '../streamLinks.js';
+import { streamDriveFile } from '../driveProxy.js';
 
 const router = express.Router();
 
@@ -207,5 +208,13 @@ router.post('/streams', asyncRoute(async (req, res) => {
   }
   res.json({ urls });
 }));
+
+/**
+ * Google Drive tracks play through the backend: Google refuses hot-linked
+ * <audio> requests to its download URL with 403 (see driveProxy.js). Any
+ * saved Drive track can be fetched, so share links and studio previews of
+ * private playlists play too; the file itself is already link-shared on Drive.
+ */
+router.get('/drive/:id', asyncRoute(streamDriveFile));
 
 export default router;

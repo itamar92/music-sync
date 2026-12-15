@@ -1,9 +1,11 @@
 // Links that aren't Dropbox files: YouTube videos, Google Drive files and
 // direct audio URLs, stored as playlist tracks next to Dropbox ones.
 //
-// Everything here is pure string handling. The backend never fetches these
-// URLs; the listener's browser plays them (YouTube through its embed, the rest
-// through the <audio> element), so a link is only validated and normalised.
+// Everything here is pure string handling: a link is only validated and
+// normalised. The listener's browser plays YouTube through its embed and
+// direct links through the <audio> element. Google Drive files are the
+// exception: Google refuses hot-linked playback, so the backend relays them
+// (see driveProxy.js).
 
 export const MAX_LINKS_PER_REQUEST = 100;
 const MAX_URL_LENGTH = 2048;

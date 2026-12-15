@@ -1,4 +1,7 @@
 import { Track } from '../types';
+import { isServerMode } from '../services/dataMode';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 /**
  * Tracks that don't come from the connected Dropbox account.
@@ -32,16 +35,21 @@ export function youtubeVideoId(url: string | undefined): string | null {
 /**
  * A URL the <audio> element can play for a non-YouTube external track.
  *
- * Google Drive's /view page is HTML, so it's swapped for the file's download
- * URL. That only works for files shared as "anyone with the link"; Drive also
- * interposes a virus-scan page on files over ~100 MB, which <audio> can't get
- * past.
+ * Google Drive's /view page is HTML, and its download URL answers 403 to
+ * hot-linked <audio> requests and puts a virus-scan page in front of large
+ * files. In server mode the backend relays the file instead
+ * (`/api/public/drive/:id`, see server/src/driveProxy.js). The legacy Firebase
+ * build has no such relay and keeps the direct download URL.
  */
 export function audioUrlFor(track: Track): string | null {
   if (!track.sourceUrl) return null;
   if (track.sourceType === 'gdrive') {
-    const match = track.sourceUrl.match(/\/file\/d\/([^/]+)/);
-    return match ? `https://drive.google.com/uc?export=download&id=${match[1]}` : null;
+    const match = track.sourceUrl.match(/\/file\/d\/([^/?#]+)/);
+    if (!match) return null;
+    const id = encodeURIComponent(match[1]);
+    return isServerMode
+      ? `${API_BASE}/public/drive/${id}`
+      : `https://drive.google.com/uc?export=download&id=${id}`;
   }
   if (track.sourceType === 'url') return track.sourceUrl;
   return null;
