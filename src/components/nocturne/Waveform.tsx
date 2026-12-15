@@ -1,22 +1,26 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 
 /**
- * The waveform is the app's signature mark: a bar chart of deterministic
- * "peaks" derived from a track's name, painted in the cyan→violet spectrum up
- * to the playhead and in a flat idle grey after it.
+ * The waveform is the app's signature mark: a bar chart painted in the accent
+ * up to the playhead and in a flat idle grey after it.
  *
- * Peaks are synthesised rather than decoded. Real peak data would mean pulling
- * every audio file down before it can be drawn — the whole point of this app is
- * that files stay in Dropbox until you press play. A hash of the file name
- * gives a stable shape instead: the same track always draws the same waveform,
- * which is what makes it read as identity rather than decoration.
+ * A track's bars are its real loudness envelope (`peaks`), decoded once by the
+ * container backend (server/src/audioPeaks.js). Until a track has been
+ * measured, and in Firebase mode where nothing measures it, the bars are a low
+ * flat line: a placeholder that doesn't pretend to be the audio.
+ *
+ * Artwork is the exception. A cover's waveform is ornament, not data, so
+ * `kind="cover"` (and the admin's `"playlist"`) keeps the shape hashed from
+ * the name, the same name always drawing the same bars.
  */
 
 export type WaveKind = 'transport' | 'hero' | 'row' | 'playlist' | 'cover';
 
 interface WaveformProps {
-  /** Any stable string for this track/playlist — the shape is hashed from it. */
+  /** Any stable string; artwork kinds hash their decorative shape from it. */
   seed: string;
+  /** The track's measured envelope, 0–100 per bucket. Omitted: a flat placeholder. */
+  peaks?: number[] | null;
   kind: WaveKind;
   /** 0–1. Bars before this point are painted in the spectrum. */
   progress?: number;
@@ -64,6 +68,29 @@ const buildPeaks = (seed: number, count: number): number[] => {
   return peaks;
 };
 
+/** Kinds that decorate artwork rather than stand for a track's audio. */
+const DECORATIVE: ReadonlySet<WaveKind> = new Set(['cover', 'playlist']);
+
+/** Height of each placeholder bar, as a share of the full amplitude. */
+const PLACEHOLDER = 0.12;
+
+/**
+ * Stretch or shrink a measured envelope to `count` bars. Each bar takes the
+ * loudest bucket it covers, so a narrow row still shows the drops and hits.
+ */
+const resamplePeaks = (source: number[], count: number): number[] => {
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const from = Math.floor((i * source.length) / count);
+    const to = Math.max(from + 1, Math.floor(((i + 1) * source.length) / count));
+    let max = 0;
+    for (let j = from; j < to && j < source.length; j++) max = Math.max(max, source[j]);
+    // A floor keeps silent passages visible as a thin line rather than a gap.
+    out.push(Math.max(0.06, Math.min(1, max / 100)));
+  }
+  return out;
+};
+
 /** Bar width and gap per context — denser in a row, chunkier in the hero. */
 const GEOMETRY: Record<WaveKind, { bar: number; gap: number }> = {
   transport: { bar: 2, gap: 2 },
@@ -75,6 +102,7 @@ const GEOMETRY: Record<WaveKind, { bar: number; gap: number }> = {
 
 export const Waveform: React.FC<WaveformProps> = ({
   seed,
+  peaks: measured,
   kind,
   progress = 0,
   live = false,
@@ -108,14 +136,15 @@ export const Waveform: React.FC<WaveformProps> = ({
     const { bar, gap } = GEOMETRY[kind];
     const step = bar + gap;
     const count = Math.max(8, Math.floor(w / step));
-    const peaks = buildPeaks(hashSeed(seed), count);
+    const peaks =
+      measured && measured.length
+        ? resamplePeaks(measured, count)
+        : DECORATIVE.has(kind)
+          ? buildPeaks(hashSeed(seed), count)
+          : new Array<number>(count).fill(PLACEHOLDER);
     const mid = h / 2;
 
-    const played = ctx.createLinearGradient(0, 0, w, 0);
-    played.addColorStop(0, '#16e0e0');
-    played.addColorStop(0.45, '#22b8d6');
-    played.addColorStop(0.75, '#4a54c9');
-    played.addColorStop(1, '#7a4fb5');
+    const played = '#16e0e0';
 
     // On artwork the idle bars sit on a coloured ground, so they read as a
     // translucent pale rather than the usual grey.
@@ -144,7 +173,7 @@ export const Waveform: React.FC<WaveformProps> = ({
       ctx.fillStyle = '#dce7f5';
       ctx.fillRect(px - 1, 0, 2, 5);
     }
-  }, [seed, kind, progress, live]);
+  }, [seed, measured, kind, progress, live]);
 
   useEffect(() => {
     paint();

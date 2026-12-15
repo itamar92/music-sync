@@ -28,6 +28,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
 
@@ -36,46 +37,5 @@ a {
   text-decoration: none;
 }
 a:hover {
-  color: #b6f2f7;
-}
-
-/* Range inputs (volume) are themed to the spectrum rather than the browser
-   default; the track gradient itself is set inline per-value. */
-input[type='range'] {
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-input[type='range']::-webkit-slider-runnable-track {
-  height: 3px;
-  border-radius: 2px;
-}
-
-input[type='range']::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  background: var(--nc-pale);
-  height: 9px;
-  width: 9px;
-  border-radius: 50%;
-  margin-top: -3px;
-  border: none;
-  cursor: pointer;
-}
-
-input[type='range']::-moz-range-track {
-  height: 3px;
-  border-radius: 2px;
-  border: none;
-}
-
-input[type='range']::-moz-range-thumb {
-  background: var(--nc-pale);
-  height: 9px;
-  width: 9px;
-  border-radius: 50%;
-  border: none;
-  cursor: pointer;
+  color: var(--nc-accent-text-bright);
 }

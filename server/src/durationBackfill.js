@@ -7,6 +7,7 @@
 import { probeDuration } from './audioDuration.js';
 import { query } from './db.js';
 import { isConfigured } from './dropbox.js';
+import { schedulePeaksBackfill } from './peaksBackfill.js';
 
 /** Dropbox rate-limits hard, and this is always background work. */
 const CONCURRENCY = 3;
@@ -149,11 +150,14 @@ export function backfillDurations({ retryUnreadable = false } = {}) {
 /**
  * Fire-and-forget entry point for callers that must not wait — a sync route
  * answers as soon as the tracks exist, and their durations land shortly after.
+ * The slower waveform sweep follows, so every 0:00 is fixed before any file
+ * is downloaded whole.
  */
 export function scheduleDurationBackfill(reason) {
   backfillDurations().then((result) => {
     if (result?.filled || result?.failed) {
       console.log(`[duration] ${reason}: filled ${result.filled}, failed ${result.failed}`);
     }
+    schedulePeaksBackfill(reason);
   });
 }

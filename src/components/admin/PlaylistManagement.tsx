@@ -8,6 +8,7 @@ import { useToast } from '../../hooks/useToast';
 import { ToastContainer } from '../ui/ToastContainer';
 import { Waveform } from '../nocturne/Waveform';
 import { Icon } from '../nocturne/icons';
+import { PlaylistCover } from '../nocturne/PlaylistCover';
 import { CollectionRecord, PlaylistRecord } from './types';
 
 export const PlaylistManagement: React.FC = () => {
@@ -210,17 +211,16 @@ export const PlaylistManagement: React.FC = () => {
             >
               <button
                 onClick={() => setViewing(playlist)}
-                className="nc-art"
-                style={{ width: 44, height: 44, borderRadius: 9, padding: 0, cursor: 'pointer' }}
+                className="nc-press"
+                style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', flexShrink: 0 }}
                 aria-label={`Open ${playlist.displayName || playlist.name}`}
               >
-                {playlist.coverImageUrl && (
-                  <img
-                    src={playlist.coverImageUrl}
-                    alt=""
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                )}
+                <PlaylistCover
+                  name={playlist.displayName || playlist.name}
+                  imageUrl={playlist.coverImageUrl}
+                  size={44}
+                  radius="var(--nc-row-radius)"
+                />
               </button>
 
               <button

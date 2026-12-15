@@ -61,7 +61,7 @@ export const LevelMeter: React.FC<{ active: boolean }> = ({ active }) => (
         style={{
           width: 3,
           height: '100%',
-          background: 'linear-gradient(to top, var(--nc-cy), var(--nc-pu))',
+          background: 'var(--nc-cy)',
           borderRadius: 1,
           transformOrigin: 'bottom',
           animation: active

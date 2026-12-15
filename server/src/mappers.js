@@ -72,6 +72,9 @@ export function toTrack(row) {
     artist: row.display_artist || row.artist || 'Unknown Artist',
     duration: formatDuration(durationSeconds),
     durationSeconds,
+    // The track's loudness envelope (0–100 per bucket), decoded server-side by
+    // peaksBackfill.js. Absent until measured; the players then draw a flat line.
+    peaks: Array.isArray(row.peaks) && row.peaks.length ? row.peaks.map(Number) : undefined,
     // The player reads `path`; PlaylistView falls back to `filePath`.
     path: row.file_path,
     filePath: row.file_path,

@@ -3,7 +3,7 @@ import { Track } from '../types';
 import { formatTime } from '../utils/formatTime';
 import { useAudioPlayerContext } from '../context/AudioPlayerContext';
 import { Waveform } from '../components/nocturne/Waveform';
-import { LevelMeter } from '../components/nocturne/EqBars';
+import { PlaylistCover } from '../components/nocturne/PlaylistCover';
 import { Icon } from '../components/nocturne/icons';
 import { isExternalTrack, sourceLabel } from '../utils/externalSources';
 
@@ -14,16 +14,6 @@ import { isExternalTrack, sourceLabel } from '../utils/externalSources';
  * first track starts; in that idle state the controls are disabled and the
  * waveform draws a flat placeholder.
  */
-
-const CENTER = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-} as const;
-
-/** Volume as a rough dB trim, matching how a DAW fader reads. */
-const volumeLabel = (volume: number): string =>
-  volume <= 0.01 ? '-∞dB' : `${Math.round((volume - 1) * 30)}dB`;
 
 const trackFolder = (track: Track | null): string =>
   track && isExternalTrack(track)
@@ -57,12 +47,12 @@ export const TransportBar: React.FC = () => {
         flexShrink: 0,
         height: 96,
         borderTop: '1px solid var(--nc-line)',
-        background: 'rgba(14,16,28,0.92)',
+        background: 'var(--nc-glass-bar)',
         backdropFilter: 'blur(14px)',
         display: 'flex',
         alignItems: 'center',
-        gap: 24,
-        padding: '0 20px',
+        gap: 'var(--nc-space-6)',
+        padding: '0 var(--nc-space-5)',
       }}
     >
       {/* now playing */}
@@ -77,23 +67,25 @@ export const TransportBar: React.FC = () => {
           cursor: hasTrack ? 'pointer' : 'default',
         }}
       >
-        <div
-          className="nc-art"
-          style={{ width: 52, height: 52, borderRadius: 9, ...CENTER, opacity: hasTrack ? 1 : 0.5 }}
+        <PlaylistCover
+          name={context.playlistName || track?.name || 'MusicSync'}
+          size={52}
+          radius="var(--nc-row-radius)"
+          style={{ opacity: hasTrack ? 1 : 0.5 }}
         >
-          <Icon name="caretDown" size={15} color="rgba(220,231,245,0.75)" />
-        </div>
+          {!hasTrack && <Icon name="music" size={17} color="rgb(var(--nc-pale-rgb) / 0.75)" />}
+        </PlaylistCover>
         <div style={{ minWidth: 0 }}>
           <div
             className="nc-truncate"
             dir="auto"
-            style={{ fontSize: 13.5, fontWeight: 500, color: 'var(--nc-text)' }}
+            style={{ fontSize: 'var(--nc-fs-md)', fontWeight: 500, color: 'var(--nc-text)' }}
           >
             {track?.name || 'MusicSync'}
           </div>
           <div
             className="nc-truncate nc-mono"
-            style={{ fontSize: 11, color: 'var(--nc-mut)' }}
+            style={{ fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-mut)' }}
           >
             {subtitle}
           </div>
@@ -111,23 +103,10 @@ export const TransportBar: React.FC = () => {
           <Icon name="prev" size={18} />
         </button>
         <button
+          className="nc-transport-play"
           onClick={togglePlayPause}
           disabled={!hasTrack}
           aria-label={state.isPlaying ? 'Pause' : 'Play'}
-          style={{
-            position: 'relative',
-            width: 44,
-            height: 44,
-            borderRadius: '50%',
-            ...CENTER,
-            background: 'transparent',
-            border: '1px solid rgba(34,199,214,0.55)',
-            color: 'var(--nc-accent-text-bright)',
-            cursor: hasTrack ? 'pointer' : 'not-allowed',
-            opacity: hasTrack ? 1 : 0.45,
-            boxShadow: '0 0 22px rgba(34,199,214,0.18) inset',
-            transition: 'background-color 0.15s ease',
-          }}
         >
           <Icon
             name={state.isPlaying ? 'pause' : 'play'}
@@ -149,12 +128,13 @@ export const TransportBar: React.FC = () => {
       <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 14 }}>
         <span
           className="nc-mono"
-          style={{ fontSize: 11.5, color: 'var(--nc-muted)', width: 46, textAlign: 'right' }}
+          style={{ fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-muted)', width: 46, textAlign: 'right' }}
         >
           {formatTime(state.currentTime)}
         </span>
         <Waveform
           seed={track?.name || 'musicsync-idle'}
+          peaks={track?.peaks}
           kind="transport"
           progress={progress}
           live={hasTrack}
@@ -163,7 +143,7 @@ export const TransportBar: React.FC = () => {
           ariaLabel="Seek within track"
           style={{ flex: 1, minWidth: 0, opacity: hasTrack ? 1 : 0.4 }}
         />
-        <span className="nc-mono" style={{ fontSize: 11.5, color: 'var(--nc-muted)', width: 46 }}>
+        <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-muted)', width: 46 }}>
           {formatTime(state.duration)}
         </span>
       </div>
@@ -179,7 +159,6 @@ export const TransportBar: React.FC = () => {
           justifyContent: 'flex-end',
         }}
       >
-        <LevelMeter active={state.isPlaying} />
         <Icon name="volume" size={17} color="var(--nc-muted)" />
         <input
           type="range"
@@ -189,18 +168,14 @@ export const TransportBar: React.FC = () => {
           value={state.volume}
           onChange={(e) => setVolume(parseFloat(e.target.value))}
           aria-label="Volume"
-          style={{
-            width: 92,
-            height: 20,
-            background: `linear-gradient(90deg, var(--nc-cy) 0%, #6f63b4 ${
-              state.volume * 100
-            }%, #282c3d ${state.volume * 100}%, #282c3d 100%)`,
-            borderRadius: 2,
-          }}
+          style={
+            {
+              width: 92,
+              height: 20,
+              '--nc-range-fill': `${state.volume * 100}%`,
+            } as React.CSSProperties
+          }
         />
-        <span className="nc-mono" style={{ fontSize: 11, color: 'var(--nc-dim)', width: 40 }}>
-          {volumeLabel(state.volume)}
-        </span>
         <button
           className="nc-btn nc-btn-ghost nc-btn-icon"
           onClick={() => setExpanded(true)}
@@ -241,7 +216,7 @@ export const NowPlayingOverlay: React.FC = () => {
         position: 'absolute',
         inset: 0,
         zIndex: 20,
-        background: 'linear-gradient(180deg, #12162a 0%, #0e1020 100%)',
+        background: 'var(--nc-sheet)',
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -266,7 +241,7 @@ export const NowPlayingOverlay: React.FC = () => {
         </button>
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 40, padding: '0 40px 28px' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', gap: 'var(--nc-space-10)', padding: '0 40px 28px' }}>
         <div
           style={{
             flex: 1,
@@ -278,16 +253,16 @@ export const NowPlayingOverlay: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-            <div className="nc-art" style={{ width: 96, height: 96, borderRadius: 12 }} />
+            <PlaylistCover name={context.playlistName || track.name} size={96} />
             <div style={{ minWidth: 0 }}>
               <h1
                 className="nc-h1"
                 dir="auto"
-                style={{ fontSize: 34, marginBottom: 8, lineHeight: 1.1 }}
+                style={{ fontSize: 34, marginBottom: 'var(--nc-space-2)', lineHeight: 1.1 }}
               >
                 {track.name}
               </h1>
-              <div style={{ fontSize: 14, color: 'var(--nc-mut)' }}>
+              <div style={{ fontSize: 'var(--nc-fs-md)', color: 'var(--nc-mut)' }}>
                 {[context.playlistName, context.collectionName].filter(Boolean).join(' · ')}
               </div>
             </div>
@@ -296,6 +271,7 @@ export const NowPlayingOverlay: React.FC = () => {
           <div>
             <Waveform
               seed={track.name}
+              peaks={track.peaks}
               kind="hero"
               progress={progress}
               live
@@ -309,7 +285,7 @@ export const NowPlayingOverlay: React.FC = () => {
                 display: 'flex',
                 justifyContent: 'space-between',
                 marginTop: 10,
-                fontSize: 11.5,
+                fontSize: 'var(--nc-fs-xs)',
                 color: 'var(--nc-dim)',
               }}
             >
@@ -320,7 +296,7 @@ export const NowPlayingOverlay: React.FC = () => {
 
           <div
             className="nc-mono"
-            style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 11.5, color: 'var(--nc-dim)' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-dim)' }}
           >
             {track.artist && <span>{track.artist.toUpperCase()}</span>}
             {track.duration && <span>{track.duration}</span>}
@@ -337,7 +313,7 @@ export const NowPlayingOverlay: React.FC = () => {
             minHeight: 0,
           }}
         >
-          <div className="nc-kicker" style={{ padding: '8px 0 12px' }}>
+          <div className="nc-kicker" style={{ padding: 'var(--nc-space-2) 0 var(--nc-space-3)' }}>
             Up next
           </div>
           <div
@@ -380,30 +356,30 @@ export const QueueRow: React.FC<QueueRowProps> = ({ index, name, duration, curre
       position: 'relative',
       display: 'flex',
       alignItems: 'center',
-      gap: 12,
+      gap: 'var(--nc-space-3)',
       padding: '9px 10px',
-      borderRadius: 8,
+      borderRadius: 'var(--nc-r)',
       cursor: 'pointer',
       overflow: 'hidden',
     }}
   >
     {current && (
-      <div style={{ position: 'absolute', inset: 0, background: 'rgba(34,184,214,0.10)' }} />
+      <div style={{ position: 'absolute', inset: 0, background: 'var(--nc-accent-wash)' }} />
     )}
     <span
       className="nc-mono"
-      style={{ position: 'relative', fontSize: 11, color: 'var(--nc-dim)', width: 18 }}
+      style={{ position: 'relative', fontSize: 'var(--nc-fs-xs)', color: 'var(--nc-mut)', width: 18 }}
     >
-      {String(index + 1).padStart(2, '0')}
+      {index + 1}
     </span>
     <span
       className="nc-truncate"
       dir="auto"
-      style={{ position: 'relative', flex: 1, minWidth: 0, fontSize: 13, color: 'var(--nc-text)' }}
+      style={{ position: 'relative', flex: 1, minWidth: 0, fontSize: 'var(--nc-fs-sm)', color: 'var(--nc-text)' }}
     >
       {name}
     </span>
-    <span className="nc-mono" style={{ position: 'relative', fontSize: 11, color: 'var(--nc-dim)' }}>
+    <span className="nc-mono" style={{ position: 'relative', fontSize: 'var(--nc-fs-2xs)', color: 'var(--nc-dim)' }}>
       {duration}
     </span>
   </div>

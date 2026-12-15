@@ -27,6 +27,8 @@ export interface Track {
   artist: string;
   duration: string;
   durationSeconds: number;
+  /** Loudness envelope (0–100 per bucket) decoded by the container backend. */
+  peaks?: number[];
   path?: string;
   folderId?: string;
   url?: string;

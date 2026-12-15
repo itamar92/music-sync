@@ -9,6 +9,8 @@ import { Waveform } from '../nocturne/Waveform';
 import { EqBars } from '../nocturne/EqBars';
 import { FreshnessMark } from '../nocturne/FreshnessMark';
 import { Icon } from '../nocturne/icons';
+import { PlaylistCover } from '../nocturne/PlaylistCover';
+import { EmptyState, SkeletonRows } from '../nocturne/Placeholders';
 import { PlaylistRecord } from '../admin/types';
 import { AddLinkForm } from '../admin/AddLinkForm';
 import { sourceLabel } from '../../utils/externalSources';
@@ -188,33 +190,13 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
           marginBottom: isMobile ? 20 : 28,
         }}
       >
-        <div
-          className="nc-art"
-          style={{
-            width: isMobile ? 112 : 168,
-            height: isMobile ? 112 : 168,
-            borderRadius: 12,
-            boxShadow: 'var(--nc-shadow-md)',
-          }}
-        >
-          {playlist.coverImageUrl ? (
-            <img
-              src={playlist.coverImageUrl}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-              <Waveform seed={playlist.id + playlist.name} kind="cover" height={isMobile ? 52 : 78} />
-            </div>
-          )}
-        </div>
+        <PlaylistCover
+          name={title}
+          imageUrl={playlist.coverImageUrl}
+          size={isMobile ? 112 : 168}
+        />
 
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div className="nc-kicker" style={{ marginBottom: 10 }}>
-            Playlist
-          </div>
-
           {editingTitle ? (
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
               <input
@@ -311,10 +293,10 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
               <Icon name="play" size={15} />
               Play
             </button>
-            <span className="nc-mono" style={{ fontSize: 11.5, color: 'var(--nc-dim)' }}>
+            <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-sm)', color: 'var(--nc-mut)' }}>
               {loading
-                ? 'LOADING…'
-                : `${tracks.length} TRACKS · ${calculatePlaylistDuration(tracks)}`}
+                ? 'Loading…'
+                : `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} · ${calculatePlaylistDuration(tracks)}`}
             </span>
           </div>
         </div>
@@ -332,30 +314,24 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
             gridTemplateColumns: canEdit ? '44px 24px 1fr 1.1fr 74px 34px' : '44px 1fr 1.1fr 74px',
             alignItems: 'center',
             gap: 16,
-            padding: '0 14px 9px',
-            fontSize: 10.5,
-            letterSpacing: '0.12em',
-            color: 'var(--nc-dim)',
-            borderBottom: '1px solid var(--nc-line)',
+            padding: '0 14px var(--nc-space-2)',
+            fontSize: 'var(--nc-fs-xs)',
+            color: 'var(--nc-mut)',
           }}
         >
           <span>#</span>
           {canEdit && <span />}
-          <span>TITLE</span>
-          <span>WAVEFORM</span>
-          <span style={{ textAlign: 'right' }}>TIME</span>
+          <span>Title</span>
+          <span>Click to jump</span>
+          <span style={{ textAlign: 'right' }}>Time</span>
           {canEdit && <span />}
         </div>
       )}
 
       {loading ? (
-        <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}>
-          <div className="nc-spinner" />
-        </div>
+        <SkeletonRows rows={6} kind="track" label="Loading tracks" />
       ) : tracks.length === 0 ? (
-        <p style={{ padding: '48px 14px', fontSize: 13.5, color: 'var(--nc-mut)' }}>
-          No tracks in this playlist.
-        </p>
+        <EmptyState title="No tracks in this playlist" hint="Bounce a file into its Dropbox folder and it will show up here after the next sync." />
       ) : (
         tracks.map((track, index) => {
           const current = state.currentTrack?.id === track.id;
@@ -393,8 +369,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                     style={{
                       position: 'absolute',
                       inset: 0,
-                      background:
-                        'linear-gradient(90deg, rgba(34,184,214,0.10), rgba(61,13,96,0.06))',
+                      background: 'var(--nc-row-current)',
                     }}
                   />
                   <div
@@ -405,7 +380,6 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                       bottom: 6,
                       width: 2,
                       background: 'var(--nc-cy)',
-                      boxShadow: '0 0 10px var(--nc-cy)',
                     }}
                   />
                 </>
@@ -436,7 +410,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                     opacity: playing ? 0 : 1,
                   }}
                 >
-                  {String(index + 1).padStart(2, '0')}
+                  {index + 1}
                 </span>
                 <EqBars opacity={playing ? 1 : 0} />
               </button>
@@ -526,6 +500,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
                 {isMobile && (
                   <Waveform
                     seed={track.name}
+                    peaks={track.peaks}
                     kind="row"
                     progress={current ? progress : 0}
                     live={current}
@@ -540,6 +515,7 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
               {!isMobile && (
                 <Waveform
                   seed={track.name}
+                  peaks={track.peaks}
                   kind="row"
                   progress={current ? progress : 0}
                   live={current}

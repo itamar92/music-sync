@@ -5,6 +5,7 @@ import { publicDataService } from '../../services/publicDataService';
 import { EditCollectionModal } from '../admin/EditCollectionModal';
 import { CollectionGlyph } from '../nocturne/WaveMark';
 import { Icon } from '../nocturne/icons';
+import { SkeletonRows } from '../nocturne/Placeholders';
 import { CollectionRecord } from '../admin/types';
 
 interface PlaylistRow {
@@ -77,9 +78,6 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div className="nc-kicker" style={{ marginBottom: 10 }}>
-            Collection
-          </div>
           <h1 className="nc-h1" dir="auto" style={{ fontSize: 30, overflowWrap: 'anywhere' }}>
             {selectedCollection.displayName || selectedCollection.name}
           </h1>
@@ -93,9 +91,7 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
       </div>
 
       {loading ? (
-        <div style={{ padding: 48, display: 'flex', justifyContent: 'center' }}>
-          <div className="nc-spinner" />
-        </div>
+        <SkeletonRows rows={4} label="Loading playlists" />
       ) : playlists.length === 0 ? (
         <div className="nc-panel" style={{ padding: '48px 24px', textAlign: 'center' }}>
           <h3 className="nc-h2" style={{ marginBottom: 8 }}>
@@ -148,13 +144,13 @@ export const CollectionView: React.FC<CollectionViewProps> = ({
                 {/* On a phone the count moves under the name so the name gets the row. */}
                 {isMobile && (
                   <div className="nc-mono" style={{ fontSize: 10.5, color: 'var(--nc-dim)', marginTop: 2 }}>
-                    {playlist.trackCount || playlist.totalTracks || 0} TRACKS
+                    {playlist.trackCount || playlist.totalTracks || 0} tracks
                   </div>
                 )}
               </div>
               {!isMobile && (
                 <span className="nc-mono" style={{ fontSize: 11, color: 'var(--nc-dim)', flexShrink: 0 }}>
-                  {playlist.trackCount || playlist.totalTracks || 0} TRACKS
+                  {playlist.trackCount || playlist.totalTracks || 0} tracks
                 </span>
               )}
               <Icon name="caretRight" size={15} color="var(--nc-faint)" />
