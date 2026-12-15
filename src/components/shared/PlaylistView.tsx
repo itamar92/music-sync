@@ -9,6 +9,7 @@ import { Waveform } from '../nocturne/Waveform';
 import { EqBars } from '../nocturne/EqBars';
 import { FreshnessMark } from '../nocturne/FreshnessMark';
 import { Icon } from '../nocturne/icons';
+import { PlaylistCover } from '../nocturne/PlaylistCover';
 import { EmptyState, SkeletonRows } from '../nocturne/Placeholders';
 import { PlaylistRecord } from '../admin/types';
 import { AddLinkForm } from '../admin/AddLinkForm';
@@ -189,27 +190,12 @@ export const PlaylistView: React.FC<PlaylistViewProps> = ({
           marginBottom: isMobile ? 20 : 28,
         }}
       >
-        <div
-          className="nc-art"
-          style={{
-            width: isMobile ? 112 : 168,
-            height: isMobile ? 112 : 168,
-            borderRadius: 12,
-            boxShadow: 'var(--nc-shadow-md)',
-          }}
-        >
-          {playlist.coverImageUrl ? (
-            <img
-              src={playlist.coverImageUrl}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-              <Waveform seed={playlist.id + playlist.name} kind="cover" height={isMobile ? 52 : 78} />
-            </div>
-          )}
-        </div>
+        <PlaylistCover
+          name={title}
+          imageUrl={playlist.coverImageUrl}
+          size={isMobile ? 112 : 168}
+          style={{ boxShadow: 'var(--nc-shadow-md)' }}
+        />
 
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="nc-kicker" style={{ marginBottom: 10 }}>

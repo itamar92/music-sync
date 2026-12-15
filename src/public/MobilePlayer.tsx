@@ -3,6 +3,7 @@ import { formatTime } from '../utils/formatTime';
 import { useAudioPlayerContext } from '../context/AudioPlayerContext';
 import { Waveform } from '../components/nocturne/Waveform';
 import { Icon } from '../components/nocturne/icons';
+import { PlaylistCover } from '../components/nocturne/PlaylistCover';
 import { QueueRow } from './TransportBar';
 
 /**
@@ -57,7 +58,11 @@ export const MiniPlayer: React.FC = () => {
         }}
       />
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--nc-space-3)', padding: '10px 12px' }}>
-        <div className="nc-art" style={{ width: 42, height: 42, borderRadius: 'var(--nc-row-radius)' }} />
+        <PlaylistCover
+          name={context.playlistName || state.currentTrack?.name || 'MusicSync'}
+          size={42}
+          radius="var(--nc-row-radius)"
+        />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="nc-truncate" dir="auto" style={{ fontSize: 'var(--nc-fs-sm)', fontWeight: 500 }}>
             {state.currentTrack?.name}
@@ -227,24 +232,16 @@ export const NowPlayingSheet: React.FC = () => {
             padding: '0 22px 24px',
           }}
         >
-          <div
-            className="nc-art"
+          <PlaylistCover
+            name={context.playlistName || track.name}
+            radius={18}
             style={{
               width: '100%',
               aspectRatio: '1 / 1',
               maxHeight: 300,
-              borderRadius: 18,
               boxShadow: 'var(--nc-shadow-md)',
             }}
-          >
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-              <Waveform
-                seed={context.playlistName || track.name}
-                kind="cover"
-                height={120}
-              />
-            </div>
-          </div>
+          />
 
           <div>
             <h1

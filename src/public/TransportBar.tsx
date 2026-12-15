@@ -3,6 +3,7 @@ import { Track } from '../types';
 import { formatTime } from '../utils/formatTime';
 import { useAudioPlayerContext } from '../context/AudioPlayerContext';
 import { Waveform } from '../components/nocturne/Waveform';
+import { PlaylistCover } from '../components/nocturne/PlaylistCover';
 import { LevelMeter } from '../components/nocturne/EqBars';
 import { Icon } from '../components/nocturne/icons';
 import { isExternalTrack, sourceLabel } from '../utils/externalSources';
@@ -14,12 +15,6 @@ import { isExternalTrack, sourceLabel } from '../utils/externalSources';
  * first track starts; in that idle state the controls are disabled and the
  * waveform draws a flat placeholder.
  */
-
-const CENTER = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-} as const;
 
 /** Volume as a rough dB trim, matching how a DAW fader reads. */
 const volumeLabel = (volume: number): string =>
@@ -77,12 +72,14 @@ export const TransportBar: React.FC = () => {
           cursor: hasTrack ? 'pointer' : 'default',
         }}
       >
-        <div
-          className="nc-art"
-          style={{ width: 52, height: 52, borderRadius: 'var(--nc-row-radius)', ...CENTER, opacity: hasTrack ? 1 : 0.5 }}
+        <PlaylistCover
+          name={context.playlistName || track?.name || 'MusicSync'}
+          size={52}
+          radius="var(--nc-row-radius)"
+          style={{ opacity: hasTrack ? 1 : 0.5 }}
         >
-          <Icon name="caretDown" size={15} color="rgb(var(--nc-pale-rgb) / 0.75)" />
-        </div>
+          {!hasTrack && <Icon name="music" size={17} color="rgb(var(--nc-pale-rgb) / 0.75)" />}
+        </PlaylistCover>
         <div style={{ minWidth: 0 }}>
           <div
             className="nc-truncate"
@@ -264,7 +261,7 @@ export const NowPlayingOverlay: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-            <div className="nc-art" style={{ width: 96, height: 96, borderRadius: 'var(--nc-r-lg)' }} />
+            <PlaylistCover name={context.playlistName || track.name} size={96} />
             <div style={{ minWidth: 0 }}>
               <h1
                 className="nc-h1"

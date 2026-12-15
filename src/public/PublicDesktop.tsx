@@ -9,6 +9,7 @@ import { WaveMark, DisplayMark, CollectionGlyph } from '../components/nocturne/W
 import { EqBars } from '../components/nocturne/EqBars';
 import { FreshnessMark } from '../components/nocturne/FreshnessMark';
 import { Icon } from '../components/nocturne/icons';
+import { PlaylistCover } from '../components/nocturne/PlaylistCover';
 import { EmptyState, SkeletonRows } from '../components/nocturne/Placeholders';
 import { TransportBar, NowPlayingOverlay } from './TransportBar';
 import { PublicLibrary } from './usePublicLibrary';
@@ -631,37 +632,13 @@ const PlaylistPane: React.FC<{
       </div>
 
       <div style={{ display: 'flex', gap: 28, alignItems: 'flex-end', padding: '22px 40px 26px' }}>
-        <div
-          className="nc-art"
-          style={{ width: 168, height: 168, borderRadius: 'var(--nc-r-lg)', boxShadow: 'var(--nc-shadow-md)' }}
-        >
-          {playlist.coverImageUrl ? (
-            <img
-              src={playlist.coverImageUrl}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <>
-              <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-                <Waveform seed={playlist.id + playlist.name} kind="cover" height={78} />
-              </div>
-              <span
-                className="nc-mono"
-                style={{
-                  position: 'absolute',
-                  top: 12,
-                  left: 14,
-                  fontSize: 'var(--nc-fs-2xs)',
-                  letterSpacing: '0.14em',
-                  color: 'var(--nc-on-art)',
-                }}
-              >
-                {tracks.length ? `${tracks.length} TRACKS` : 'PLAYLIST'}
-              </span>
-            </>
-          )}
-        </div>
+        <PlaylistCover
+          name={label(playlist)}
+          imageUrl={playlist.coverImageUrl}
+          size={168}
+          caption={tracks.length ? `${tracks.length} TRACKS` : 'PLAYLIST'}
+          style={{ boxShadow: 'var(--nc-shadow-md)' }}
+        />
 
         <div style={{ minWidth: 0 }}>
           <div className="nc-kicker" style={{ marginBottom: 10 }}>

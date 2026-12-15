@@ -10,6 +10,7 @@ import { WaveMark, DisplayMark, CollectionGlyph } from '../components/nocturne/W
 import { EqBars } from '../components/nocturne/EqBars';
 import { FreshnessMark } from '../components/nocturne/FreshnessMark';
 import { Icon, IconName } from '../components/nocturne/icons';
+import { PlaylistCover } from '../components/nocturne/PlaylistCover';
 import { EmptyState, SkeletonRows } from '../components/nocturne/Placeholders';
 import { MiniPlayer, NowPlayingSheet } from './MobilePlayer';
 import { PublicLibrary } from './usePublicLibrary';
@@ -525,37 +526,13 @@ const MobilePlaylist: React.FC<{
         </button>
 
         <div style={{ display: 'flex', gap: 'var(--nc-space-4)', alignItems: 'flex-end', marginBottom: 18 }}>
-          <div
-            className="nc-art"
-            style={{ width: 112, height: 112, borderRadius: 'var(--nc-r-lg)', boxShadow: 'var(--nc-shadow-sm)' }}
-          >
-            {playlist.coverImageUrl ? (
-              <img
-                src={playlist.coverImageUrl}
-                alt=""
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            ) : (
-              <>
-                <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-                  <Waveform seed={playlist.id + playlist.name} kind="cover" height={52} />
-                </div>
-                <span
-                  className="nc-mono"
-                  style={{
-                    position: 'absolute',
-                    top: 10,
-                    left: 11,
-                    fontSize: 'var(--nc-fs-2xs)',
-                    letterSpacing: '0.14em',
-                    color: 'var(--nc-on-art)',
-                  }}
-                >
-                  {tracks.length || ''}
-                </span>
-              </>
-            )}
-          </div>
+          <PlaylistCover
+            name={label(playlist)}
+            imageUrl={playlist.coverImageUrl}
+            size={112}
+            caption={tracks.length ? String(tracks.length) : undefined}
+            style={{ boxShadow: 'var(--nc-shadow-sm)' }}
+          />
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="nc-kicker" style={{ fontSize: 'var(--nc-fs-2xs)', marginBottom: 'var(--nc-space-2)' }}>
               Playlist
@@ -938,7 +915,12 @@ const MobileSearch: React.FC<{ library: PublicLibrary }> = ({ library }) => {
               color: 'var(--nc-text)',
             }}
           >
-            <div className="nc-art" style={{ width: 38, height: 38, borderRadius: 'var(--nc-r)' }} />
+            <PlaylistCover
+              name={label(item)}
+              imageUrl={item.coverImageUrl}
+              size={38}
+              radius="var(--nc-r)"
+            />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div className="nc-clamp2" dir="auto" style={{ fontSize: 'var(--nc-fs-md)', lineHeight: 1.3 }}>
                 {label(item)}
