@@ -13,6 +13,8 @@ import { PlaylistCover } from '../components/nocturne/PlaylistCover';
 import { EmptyState, SkeletonRows } from '../components/nocturne/Placeholders';
 import { TransportBar, NowPlayingOverlay } from './TransportBar';
 import { PublicLibrary } from './usePublicLibrary';
+import { ListenerLinkForm } from './ListenerLinkForm';
+import { isServerMode } from '../services/dataMode';
 
 /**
  * The desktop public shell: header, collections rail, main pane, transport.
@@ -600,6 +602,10 @@ const PlaylistPane: React.FC<{
       </div>
 
       <div style={{ padding: '0 40px 46px' }}>
+        {isServerMode && playlist.isEditable && (
+          <ListenerLinkForm playlistId={playlist.id} onAdded={() => reload()} />
+        )}
+
         {(error || orderError) && (
           <p className="nc-tag nc-tag-danger" style={{ marginBottom: 'var(--nc-space-4)' }} role="status">
             <Icon name="warning" size={13} />

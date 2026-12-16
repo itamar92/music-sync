@@ -311,8 +311,9 @@ router.post('/playlists', asyncRoute(async (req, res) => {
 
   const id = await withTransaction(async (client) => {
     const { rows } = await client.query(
-      `INSERT INTO playlists (name, display_name, description, cover_image_url, collection_id, type, is_public)
-       VALUES ($1, $2, $3, $4, $5, 'custom', $6)
+      `INSERT INTO playlists
+         (name, display_name, description, cover_image_url, collection_id, type, is_public, is_editable)
+       VALUES ($1, $2, $3, $4, $5, 'custom', $6, $7)
        RETURNING id`,
       [
         name,
@@ -321,6 +322,7 @@ router.post('/playlists', asyncRoute(async (req, res) => {
         req.body?.coverImageUrl || null,
         req.body?.collectionId || null,
         req.body?.isPublic === undefined ? true : Boolean(req.body.isPublic),
+        Boolean(req.body?.isEditable),
       ],
     );
     const playlistId = rows[0].id;
@@ -353,6 +355,7 @@ router.patch('/playlists/:id', asyncRoute(async (req, res) => {
     artist: 'artist',
     collectionId: 'collection_id',
     isPublic: 'is_public',
+    isEditable: 'is_editable',
     sortOrder: 'sort_order',
   });
 

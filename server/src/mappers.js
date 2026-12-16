@@ -34,6 +34,8 @@ export function toPlaylist(row) {
     collectionId: row.collection_id || undefined,
     type: row.type,
     isPublic: row.is_public,
+    // Listeners may add YouTube / Google Drive links (see listenerLinks.js).
+    isEditable: row.is_editable ?? false,
     sortOrder: row.sort_order,
     totalTracks,
     totalDuration: formatDuration(row.total_duration_seconds ?? 0),
@@ -85,6 +87,8 @@ export function toTrack(row) {
     isExcluded: row.is_excluded ?? false,
     sortOrder: row.sort_order ?? row.track_number,
     folderId: row.folder_id || undefined,
+    // Added by a listener to an editable playlist rather than by the owner.
+    addedByListener: row.added_by_listener ?? false,
     // When Dropbox last modified the file, as of the most recent sync. Null on
     // rows no sync has covered yet — the UI shows nothing rather than guessing.
     dropboxModified: row.dropbox_modified ? new Date(row.dropbox_modified).toISOString() : null,

@@ -45,6 +45,8 @@ export interface PlaylistRecord extends OwnedRecord {
   folderPath?: string;
   type?: string;
   isPublic?: boolean;
+  /** Listeners may add YouTube / Google Drive links (container mode only). */
+  isEditable?: boolean;
   sortOrder?: number;
   /** Curation layered over the folder contents. */
   excludedTracks?: string[];

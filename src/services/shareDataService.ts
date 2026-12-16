@@ -135,6 +135,23 @@ class ShareDataService {
   }
 
   /**
+   * Add a YouTube or Google Drive link to a shared playlist the owner marked
+   * editable. Resolves to how many tracks were added (0 when already there).
+   */
+  async addListenerLink(playlistId: string, url: string, title?: string): Promise<number> {
+    const response = await fetch(`${this.root}/playlists/${playlistId}/links`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, title }),
+    });
+    if (!response.ok) throw new Error(await serverMessage(response, 'Could not add the link'));
+
+    this.tracksByPlaylist.delete(playlistId);
+    const body = await response.json().catch(() => null);
+    return Number(body?.added ?? 0);
+  }
+
+  /**
    * Save a new running order for everyone holding the link.
    *
    * The cached list is rewritten to match rather than dropped: the caller has

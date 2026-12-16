@@ -165,6 +165,27 @@ class PublicDataService {
     return response.json();
   }
 
+  /**
+   * Add a listener's YouTube or Google Drive link to an editable playlist.
+   * Resolves to how many tracks were added (0 when the link was already there)
+   * and throws with the backend's own message otherwise.
+   */
+  async addListenerLink(playlistId: string, url: string, title?: string): Promise<number> {
+    const response = await fetch(`${this.baseUrl}/public/playlists/${playlistId}/links`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, title }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(typeof body?.error === 'string' ? body.error : 'Could not add the link');
+    }
+
+    this.cache.delete(this.getCacheKey('getPlaylistTracks', { playlistId }));
+    this.cache.delete(this.getCacheKey('getPlaylist', { playlistId }));
+    return Number(body?.added ?? 0);
+  }
+
   async getPlaylistTracks(playlistId: string): Promise<Track[]> {
     const cacheKey = this.getCacheKey('getPlaylistTracks', { playlistId });
     const cached = this.getFromCache<Track[]>(cacheKey);

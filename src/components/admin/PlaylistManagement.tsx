@@ -250,6 +250,7 @@ export const PlaylistManagement: React.FC = () => {
                   <div className="nc-mono" style={{ fontSize: 10.5, color: 'var(--nc-dim)', marginTop: 2 }}>
                     {playlist.trackCount || 0} TRACKS
                     {playlist.isPublic === false && ' · PRIVATE'}
+                    {playlist.isEditable && ' · OPEN TO ADDS'}
                   </div>
                 )}
               </button>
@@ -270,6 +271,9 @@ export const PlaylistManagement: React.FC = () => {
                     >
                       PRIVATE
                     </span>
+                  )}
+                  {playlist.isEditable && (
+                    <span style={{ display: 'block' }}>OPEN TO ADDS</span>
                   )}
                 </span>
               )}

@@ -14,6 +14,8 @@ import { PlaylistCover } from '../components/nocturne/PlaylistCover';
 import { EmptyState, SkeletonRows } from '../components/nocturne/Placeholders';
 import { MiniPlayer, NowPlayingSheet } from './MobilePlayer';
 import { PublicLibrary } from './usePublicLibrary';
+import { ListenerLinkForm } from './ListenerLinkForm';
+import { isServerMode } from '../services/dataMode';
 
 /**
  * The mobile public shell: a single scrolling column between a compact header
@@ -544,6 +546,9 @@ const MobilePlaylist: React.FC<{
       </div>
 
       <div style={{ padding: '14px 8px 0', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {isServerMode && playlist.isEditable && (
+          <ListenerLinkForm playlistId={playlist.id} onAdded={() => reload()} compact />
+        )}
         {(error || orderError) && (
           <p
             className="nc-tag nc-tag-danger"

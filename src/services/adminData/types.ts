@@ -99,6 +99,8 @@ export interface PlaylistInput {
   collectionId?: string | null;
   /** Visible on the public site. Defaults to true when omitted. */
   isPublic?: boolean;
+  /** Listeners may add YouTube / Google Drive links. Defaults to false. */
+  isEditable?: boolean;
   folderIds?: string[];
   /** Individual Dropbox files to seed the playlist with (see `trackPicking`). */
   tracks?: PickedFile[];
