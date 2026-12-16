@@ -11,6 +11,7 @@
 // loudest 32ms RMS window inside its slice of the track, normalised to the
 // loudest bucket, so a quiet recording still draws a full-height shape.
 import { spawn } from 'node:child_process';
+import { driveIdFromPath, resolveDriveUrl } from './driveProxy.js';
 import { getStreamUrl } from './streamLinks.js';
 
 export const PEAK_BUCKETS = 200;
@@ -148,6 +149,10 @@ export async function peaksFromUrl(url) {
  * A link that died because the file was replaced gets one retry with a fresh one.
  */
 export async function probePeaks(filePath) {
+  // Google Drive tracks decode straight from their public download URL.
+  const driveId = driveIdFromPath(filePath);
+  if (driveId) return peaksFromUrl(await resolveDriveUrl(driveId));
+
   const url = await getStreamUrl(filePath);
   try {
     return await peaksFromUrl(url);

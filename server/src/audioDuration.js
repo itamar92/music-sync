@@ -1,5 +1,8 @@
 // Measuring how long a track is, without downloading it.
 //
+// Works for Dropbox files (through a temporary link) and link-shared Google
+// Drive files (through their public download URL, see driveProxy.js).
+//
 // Dropbox reports a file's size but never its duration, and this backend
 // deliberately never proxies audio — so at sync time a track's length is simply
 // unknown, the row lands with duration_seconds = 0, and the studio and players
@@ -15,6 +18,7 @@
 // raw AAC have to be scanned frame by frame, which is why MAX_PROBE_BYTES
 // exists — a pathologically large one is abandoned rather than streamed whole.
 import { parseBlob } from 'music-metadata';
+import { driveIdFromPath, resolveDriveUrl } from './driveProxy.js';
 import { getStreamUrl } from './streamLinks.js';
 
 /** Range request granularity. Large enough that a typical probe is 2 requests. */
@@ -177,6 +181,22 @@ async function measure(url) {
  * because the file was replaced is worth exactly one retry with a fresh one.
  */
 export async function probeDuration(filePath) {
+  // A Google Drive track is read through its public download URL. Google's
+  // confirm links don't go stale the way a replaced Dropbox file's do, so
+  // there's no fresh-link retry for them.
+  const driveId = driveIdFromPath(filePath);
+  if (driveId) {
+    try {
+      return await measure(await resolveDriveUrl(driveId));
+    } catch (err) {
+      if (err instanceof ProbeBudgetError) {
+        console.warn(`[duration] ${filePath}: ${err.message}`);
+        return null;
+      }
+      throw err;
+    }
+  }
+
   const url = await getStreamUrl(filePath);
   try {
     return await measure(url);
