@@ -17,12 +17,19 @@ const BATCH_SIZE = 100;
 /** Backstop against a bug turning the batch loop into a spin. */
 const MAX_BATCHES = 200;
 
+/**
+ * Which kinds of track this sweep can measure right now. Google Drive files
+ * need no credentials; Dropbox ones need the connected account. YouTube
+ * tracks and other links are never measured here.
+ */
+const measurableSources = () => (isConfigured() ? ['dropbox', 'gdrive'] : ['gdrive']);
+
 const CANDIDATES = `
   SELECT id, file_path
   FROM tracks
   WHERE duration_seconds = 0
     AND is_excluded = false
-    AND source_type = 'dropbox'
+    AND source_type = ANY($4::text[])
     AND duration_probe_attempts < $1
     AND (duration_probed_at IS NULL OR duration_probed_at < $2)
   ORDER BY updated_at DESC
@@ -40,8 +47,8 @@ export async function durationBackfillStatus() {
        COUNT(*) FILTER (WHERE duration_probe_attempts <  $1) AS pending,
        COUNT(*) FILTER (WHERE duration_probe_attempts >= $1) AS unreadable
      FROM tracks
-     WHERE duration_seconds = 0 AND is_excluded = false AND source_type = 'dropbox'`,
-    [MAX_ATTEMPTS],
+     WHERE duration_seconds = 0 AND is_excluded = false AND source_type = ANY($2::text[])`,
+    [MAX_ATTEMPTS, measurableSources()],
   );
   return {
     pending: Number(rows[0].pending),
@@ -74,7 +81,6 @@ async function markFailed(track) {
 }
 
 async function run({ retryUnreadable }) {
-  if (!isConfigured()) return { skipped: 'dropbox-not-configured', filled: 0, failed: 0 };
 
   // An explicit retry is the only thing that revives rows the sweep gave up on;
   // automatic runs must never reopen them or a permanently unreadable file
@@ -82,8 +88,9 @@ async function run({ retryUnreadable }) {
   if (retryUnreadable) {
     await query(
       `UPDATE tracks SET duration_probe_attempts = 0, duration_probed_at = NULL
-       WHERE duration_seconds = 0 AND is_excluded = false AND source_type = 'dropbox'
+       WHERE duration_seconds = 0 AND is_excluded = false AND source_type = ANY($1::text[])
          AND duration_probe_attempts > 0`,
+      [measurableSources()],
     );
   }
 
@@ -94,7 +101,7 @@ async function run({ retryUnreadable }) {
   let failed = 0;
 
   for (let batch = 0; batch < MAX_BATCHES; batch++) {
-    const { rows } = await query(CANDIDATES, [MAX_ATTEMPTS, startedAt, BATCH_SIZE]);
+    const { rows } = await query(CANDIDATES, [MAX_ATTEMPTS, startedAt, BATCH_SIZE, measurableSources()]);
     if (rows.length === 0) break;
 
     const queue = [...rows];

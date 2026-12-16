@@ -90,7 +90,7 @@ export async function appendItems(playlistId, rows) {
     return count;
   });
 
-  if (rows.some((row) => row.sourceType === 'dropbox')) {
+  if (rows.some((row) => row.sourceType === 'dropbox' || row.sourceType === 'gdrive')) {
     scheduleDurationBackfill('playlist items');
   }
   return inserted;

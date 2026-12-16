@@ -14,12 +14,19 @@ const MAX_ATTEMPTS = 3;
 const BATCH_SIZE = 50;
 const MAX_BATCHES = 400;
 
+/**
+ * Which kinds of track this sweep can measure right now. Google Drive files
+ * need no credentials; Dropbox ones need the connected account. YouTube
+ * tracks and other links are never measured here.
+ */
+const measurableSources = () => (isConfigured() ? ['dropbox', 'gdrive'] : ['gdrive']);
+
 const CANDIDATES = `
   SELECT id, file_path
   FROM tracks
   WHERE peaks IS NULL
     AND is_excluded = false
-    AND source_type = 'dropbox'
+    AND source_type = ANY($4::text[])
     AND peaks_attempts < $1
     AND (peaks_probed_at IS NULL OR peaks_probed_at < $2)
   ORDER BY updated_at DESC
@@ -36,8 +43,8 @@ export async function peaksBackfillStatus() {
        COUNT(*) FILTER (WHERE peaks_attempts <  $1) AS pending,
        COUNT(*) FILTER (WHERE peaks_attempts >= $1) AS unreadable
      FROM tracks
-     WHERE peaks IS NULL AND is_excluded = false AND source_type = 'dropbox'`,
-    [MAX_ATTEMPTS],
+     WHERE peaks IS NULL AND is_excluded = false AND source_type = ANY($2::text[])`,
+    [MAX_ATTEMPTS, measurableSources()],
   );
   return {
     pending: Number(rows[0].pending),
@@ -73,13 +80,13 @@ async function markFailed(track) {
 }
 
 async function run({ retryUnreadable }) {
-  if (!isConfigured()) return { skipped: 'dropbox-not-configured', filled: 0, failed: 0 };
   if (isFfmpegMissing()) return { skipped: 'ffmpeg-missing', filled: 0, failed: 0 };
 
   if (retryUnreadable) {
     await query(
       `UPDATE tracks SET peaks_attempts = 0, peaks_probed_at = NULL
-       WHERE peaks IS NULL AND is_excluded = false AND source_type = 'dropbox' AND peaks_attempts > 0`,
+       WHERE peaks IS NULL AND is_excluded = false AND source_type = ANY($1::text[]) AND peaks_attempts > 0`,
+      [measurableSources()],
     );
   }
 
@@ -89,7 +96,7 @@ async function run({ retryUnreadable }) {
   let missing = false;
 
   for (let batch = 0; batch < MAX_BATCHES && !missing; batch++) {
-    const { rows } = await query(CANDIDATES, [MAX_ATTEMPTS, startedAt, BATCH_SIZE]);
+    const { rows } = await query(CANDIDATES, [MAX_ATTEMPTS, startedAt, BATCH_SIZE, measurableSources()]);
     if (rows.length === 0) break;
 
     const queue = [...rows];

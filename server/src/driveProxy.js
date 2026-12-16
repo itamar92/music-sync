@@ -40,6 +40,15 @@ const AUDIO_TYPES = {
   webm: 'audio/webm',
 };
 
+const PATH_PREFIX = 'ext:gdrive:';
+
+/** The Drive file id inside a track's `ext:gdrive:<id>` file_path, or null. */
+export function driveIdFromPath(filePath) {
+  if (typeof filePath !== 'string' || !filePath.startsWith(PATH_PREFIX)) return null;
+  const id = filePath.slice(PATH_PREFIX.length);
+  return DRIVE_ID.test(id) ? id : null;
+}
+
 /** True when `id` is a Drive file some playlist track points at. */
 async function isKnownDriveFile(id) {
   const { rowCount } = await query(
@@ -92,6 +101,35 @@ function audioType(response) {
   const name = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i)?.[1] || '';
   const ext = name.split('.').pop()?.toLowerCase() || '';
   return AUDIO_TYPES[ext] || type || 'application/octet-stream';
+}
+
+/**
+ * A URL that serves the raw bytes of a link-shared Drive file, for the
+ * backend's own duration and waveform sweeps (range reads and ffmpeg).
+ *
+ * Spends one 1-byte request to check that Google really answers with the file,
+ * and gets past the virus-scan page on large files, whose confirm URL is then
+ * reusable for the reads that follow. Throws, with `status` set when Google
+ * answered, if the file isn't shared or no longer exists.
+ */
+export async function resolveDriveUrl(id) {
+  let url = downloadUrl({ id, export: 'download', confirm: 't' });
+  let response = await fetchDrive(url, 'bytes=0-0');
+  if (response.ok && isHtml(response)) {
+    const form = parseConfirmForm(await response.text());
+    if (form) {
+      url = downloadUrl(form);
+      response = await fetchDrive(url, 'bytes=0-0');
+    }
+  }
+  await response.body?.cancel().catch(() => {});
+  if (!response.ok || isHtml(response)) {
+    const err = new Error(`Google Drive answered ${response.status} for ${id}`);
+    err.status = response.status;
+    throw err;
+  }
+  // After redirects, the address that actually served the file.
+  return response.url || url.toString();
 }
 
 /**
