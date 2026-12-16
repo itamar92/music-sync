@@ -80,10 +80,20 @@ export async function appendItems(playlistId, rows) {
       position += 1;
       const result = await client.query(
         `INSERT INTO tracks
-           (playlist_id, name, artist, file_path, source_type, source_url, track_number, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $7)
+           (playlist_id, name, artist, file_path, source_type, source_url, track_number, sort_order,
+            added_by_listener)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)
          ON CONFLICT (playlist_id, file_path) DO NOTHING`,
-        [playlistId, row.name, row.artist, row.filePath, row.sourceType, row.sourceUrl, position],
+        [
+          playlistId,
+          row.name,
+          row.artist,
+          row.filePath,
+          row.sourceType,
+          row.sourceUrl,
+          position,
+          Boolean(row.addedByListener),
+        ],
       );
       count += result.rowCount;
     }

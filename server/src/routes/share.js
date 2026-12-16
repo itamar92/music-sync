@@ -10,8 +10,9 @@
 // Nothing is cached across requests: every call re-resolves the token, so a
 // revoked link stops working immediately.
 //
-// Mostly reads, with two writes the link deliberately grants: triggering a
-// Dropbox re-sync, and reordering a playlist. Both are fenced to the shared
+// Mostly reads, with the writes the link deliberately grants: triggering a
+// Dropbox re-sync, reordering a playlist, and adding links to a playlist the
+// owner marked editable. Both are fenced to the shared
 // collection and documented at their routes. Everything else — renaming,
 // excluding, publishing — stays with the owner.
 import express from 'express';
@@ -20,6 +21,7 @@ import { syncPlaylistFolders } from '../folderSync.js';
 import { toCollection, toPlaylist, toTrack } from '../mappers.js';
 import { getStreamUrl, getStreamUrls } from '../streamLinks.js';
 import { parseTrackIds, setTrackOrder } from '../trackOrder.js';
+import { addListenerLink, listenerLinkRateLimit } from '../listenerLinks.js';
 
 const router = express.Router();
 
@@ -217,6 +219,23 @@ router.put('/:token/playlists/:playlistId/track-order', asyncRoute(async (req, r
 
   await setTrackOrder(req.params.playlistId, trackIds);
   res.json({ success: true });
+}));
+
+/**
+ * Add a YouTube video or Google Drive file to a shared playlist the owner
+ * marked editable. Holding the link is not enough on its own: the playlist's
+ * is_editable flag must be on too, exactly as on the public site.
+ */
+router.post('/:token/playlists/:playlistId/links', listenerLinkRateLimit, asyncRoute(async (req, res) => {
+  if (!(await requireSharedPlaylist(req, res))) return;
+
+  const { rows } = await query('SELECT is_editable FROM playlists WHERE id = $1', [req.params.playlistId]);
+  if (!rows[0]?.is_editable) {
+    return res.status(403).json({ error: 'This playlist does not accept new links' });
+  }
+
+  const result = await addListenerLink(req.params.playlistId, req.body);
+  res.status(201).json({ success: true, ...result });
 }));
 
 /** Which of `paths` belong to a playlist inside the shared collection. */

@@ -10,6 +10,7 @@ import { syncPlaylistFolders } from '../folderSync.js';
 import { toCollection, toPlaylist, toTrack } from '../mappers.js';
 import { getStreamUrl, getStreamUrls } from '../streamLinks.js';
 import { streamDriveFile } from '../driveProxy.js';
+import { addListenerLink, isUuid, listenerLinkRateLimit } from '../listenerLinks.js';
 
 const router = express.Router();
 
@@ -127,6 +128,30 @@ router.post('/playlists/:id/sync', asyncRoute(async (req, res) => {
 
   const result = await syncPlaylistFolders(req.params.id);
   res.json({ success: true, ...result });
+}));
+
+/**
+ * A listener adds a YouTube video or Google Drive file to a playlist the owner
+ * marked editable. The playlist must be publicly visible, same rule as every
+ * route here, and is_editable must be on; a visible but read-only playlist
+ * answers 403 so the UI can say why. Rules live in listenerLinks.js.
+ */
+router.post('/playlists/:id/links', listenerLinkRateLimit, asyncRoute(async (req, res) => {
+  if (!isUuid(req.params.id)) return res.status(404).json({ error: 'Playlist not found' });
+
+  const { rows } = await query(
+    `SELECT p.is_editable FROM playlists p
+     LEFT JOIN collections c ON c.id = p.collection_id
+     WHERE p.id = $1 AND ${VISIBLE_PLAYLIST}`,
+    [req.params.id],
+  );
+  if (rows.length === 0) return res.status(404).json({ error: 'Playlist not found' });
+  if (!rows[0].is_editable) {
+    return res.status(403).json({ error: 'This playlist does not accept new links' });
+  }
+
+  const result = await addListenerLink(req.params.id, req.body);
+  res.status(201).json({ success: true, ...result });
 }));
 
 /**

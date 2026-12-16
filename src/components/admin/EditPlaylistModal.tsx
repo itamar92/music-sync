@@ -21,6 +21,7 @@ const EMPTY = {
   coverImageUrl: '',
   collectionId: '',
   isPublic: true,
+  isEditable: false,
 };
 
 export const EditPlaylistModal: React.FC<EditPlaylistModalProps> = ({
@@ -47,6 +48,7 @@ export const EditPlaylistModal: React.FC<EditPlaylistModalProps> = ({
       coverImageUrl: playlist.coverImageUrl || '',
       collectionId: playlist.collectionId || '',
       isPublic: playlist.isPublic ?? true,
+      isEditable: playlist.isEditable ?? false,
     });
     setSelectedFolders(playlist.folderIds || []);
   }, [isOpen, playlist]);
@@ -105,6 +107,7 @@ export const EditPlaylistModal: React.FC<EditPlaylistModalProps> = ({
         coverImageUrl: form.coverImageUrl.trim(),
         collectionId: form.collectionId || null,
         isPublic: form.isPublic,
+        ...(adminData.capabilities.externalLinks ? { isEditable: form.isEditable } : {}),
         folderIds: selectedFolders,
       });
       if (picks.length > 0) {
@@ -225,6 +228,15 @@ export const EditPlaylistModal: React.FC<EditPlaylistModalProps> = ({
               label="Visible on the public site"
               hint="Private playlists never appear to visitors, even inside a public collection."
             />
+
+            {adminData.capabilities.externalLinks && (
+              <ToggleRow
+                checked={form.isEditable}
+                onChange={(isEditable) => setForm({ ...form, isEditable })}
+                label="Listeners can add songs"
+                hint="Anyone who can open this playlist may add YouTube or Google Drive links to the end of it. You can still remove anything they add."
+              />
+            )}
 
             <FormError message={error} />
             <DialogActions onCancel={close} onConfirm={submit} confirmLabel="Save changes" busy={loading} />

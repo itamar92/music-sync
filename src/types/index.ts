@@ -51,6 +51,8 @@ export interface Track {
    * Dropbox; otherwise a link the browser plays directly (container mode only).
    */
   sourceType?: 'dropbox' | 'youtube' | 'gdrive' | 'url';
+  /** Added by a listener to an editable playlist (container mode). */
+  addedByListener?: boolean;
   /** The link for a non-Dropbox track. */
   sourceUrl?: string;
   isActive?: boolean;
@@ -108,6 +110,8 @@ export interface Playlist {
   collectionId?: string; // ID reference to collection
   type: 'folder' | 'custom';
   isPublic: boolean;
+  /** Listeners may add YouTube / Google Drive links (container mode only). */
+  isEditable?: boolean;
   sortOrder: number;
   totalTracks: number;
   totalDuration?: string;
