@@ -488,6 +488,13 @@ const PlaylistPane: React.FC<{
   const [syncing, setSyncing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
 
+  // Reordering is opt-in: grips that are always live get dragged by people who
+  // only meant to scroll, and the new order is saved for everyone. Keyed by
+  // playlist so opening another one never starts in edit mode.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const canEditOrder = canReorder && tracks.length > 1;
+  const editingOrder = canEditOrder && editingId === playlist.id;
+
   const commitReorder = useCallback(
     (from: number, to: number) => {
       reorder(from, to).then(setOrderError);
@@ -497,12 +504,12 @@ const PlaylistPane: React.FC<{
 
   const { drag, rowProps, handleProps } = useDragReorder({
     onReorder: commitReorder,
-    enabled: canReorder,
+    enabled: editingOrder,
   });
 
-  // The grip column exists only where reordering is allowed, so a read-only
-  // view keeps exactly the layout it had.
-  const columns = canReorder ? '22px 44px 1fr 1.35fr 74px' : '44px 1fr 1.35fr 74px';
+  // The grip column exists only while the order is being edited, so normal
+  // listening keeps exactly the layout it had.
+  const columns = editingOrder ? '22px 44px 1fr 1.35fr 74px' : '44px 1fr 1.35fr 74px';
 
   const context = useMemo(
     () => ({
@@ -592,6 +599,16 @@ const PlaylistPane: React.FC<{
               />
               {syncing ? 'Syncing…' : 'Sync'}
             </button>
+            {canEditOrder && (
+              <button
+                className={editingOrder ? 'nc-btn nc-btn-accent' : 'nc-btn'}
+                style={{ height: 38, borderRadius: 'var(--nc-r-pill)' }}
+                onClick={() => setEditingId(editingOrder ? null : playlist.id)}
+              >
+                <Icon name={editingOrder ? 'check' : 'pencil'} size={15} />
+                {editingOrder ? 'Done' : 'Edit order'}
+              </button>
+            )}
             <span className="nc-mono" style={{ fontSize: 'var(--nc-fs-sm)', color: 'var(--nc-mut)' }}>
               {loading ? 'Loading…' : `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} · ${totalDuration}`}
             </span>
@@ -619,7 +636,7 @@ const PlaylistPane: React.FC<{
             color: 'var(--nc-mut)',
           }}
         >
-          {canReorder && <span aria-hidden="true" />}
+          {editingOrder && <span aria-hidden="true" />}
           <span>#</span>
           <span>Title</span>
           <span>Click to jump</span>
@@ -653,9 +670,9 @@ const PlaylistPane: React.FC<{
               if (state.currentTrack?.id !== track.id) play(index);
               else seekToFraction(fraction);
             }}
-            drag={canReorder ? rowDragState(drag, index) : null}
-            rowRef={canReorder ? rowProps(index).ref : undefined}
-            handleProps={canReorder ? handleProps(index) : undefined}
+            drag={editingOrder ? rowDragState(drag, index) : null}
+            rowRef={editingOrder ? rowProps(index).ref : undefined}
+            handleProps={editingOrder ? handleProps(index) : undefined}
           />
         ))}
       </div>

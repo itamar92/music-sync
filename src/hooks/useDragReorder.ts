@@ -133,7 +133,7 @@ export const useDragReorder = ({
         setDrag(next);
       };
 
-      const end = () => {
+      const end = (endEvent: PointerEvent) => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', end);
         window.removeEventListener('pointercancel', end);
@@ -142,6 +142,8 @@ export const useDragReorder = ({
         live.current = null;
         setDrag(null);
 
+        // A cancelled gesture (a call, a system swipe) was never a drop.
+        if (endEvent.type === 'pointercancel') return;
         if (finished && finished.to !== finished.from) onReorder(finished.from, finished.to);
       };
 

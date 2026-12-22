@@ -418,6 +418,13 @@ const MobilePlaylist: React.FC<{
   const [syncing, setSyncing] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
 
+  // Reordering is opt-in: grips that are always live get dragged by people who
+  // only meant to scroll, and the new order is saved for everyone. Keyed by
+  // playlist so opening another one never starts in edit mode.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const canEditOrder = canReorder && tracks.length > 1;
+  const editingOrder = canEditOrder && editingId === playlist.id;
+
   const commitReorder = useCallback(
     (from: number, to: number) => {
       reorder(from, to).then(setOrderError);
@@ -427,7 +434,7 @@ const MobilePlaylist: React.FC<{
 
   const { drag, rowProps, handleProps } = useDragReorder({
     onReorder: commitReorder,
-    enabled: canReorder,
+    enabled: editingOrder,
   });
 
   const context = useMemo(
@@ -509,7 +516,7 @@ const MobilePlaylist: React.FC<{
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 6 }}>
           <button
             className="nc-btn nc-btn-play"
             style={{ height: 44, padding: '0 22px', fontSize: 'var(--nc-fs-md)' }}
@@ -540,6 +547,17 @@ const MobilePlaylist: React.FC<{
               style={syncing ? { animation: 'ms-spin 0.8s linear infinite' } : undefined}
             />
           </button>
+          {canEditOrder && (
+            <button
+              className={editingOrder ? 'nc-btn nc-btn-accent' : 'nc-btn'}
+              style={{ height: 44, padding: '0 16px', borderRadius: 'var(--nc-r-pill)' }}
+              onClick={() => setEditingId(editingOrder ? null : playlist.id)}
+              aria-label={editingOrder ? 'Done editing track order' : 'Edit track order'}
+            >
+              <Icon name={editingOrder ? 'check' : 'pencil'} size={16} />
+              {editingOrder ? 'Done' : 'Edit'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -573,9 +591,9 @@ const MobilePlaylist: React.FC<{
               if (state.currentTrack?.id !== track.id) play(index);
               else seekToFraction(fraction);
             }}
-            drag={canReorder ? rowDragState(drag, index) : null}
-            rowRef={canReorder ? rowProps(index).ref : undefined}
-            handleProps={canReorder ? handleProps(index) : undefined}
+            drag={editingOrder ? rowDragState(drag, index) : null}
+            rowRef={editingOrder ? rowProps(index).ref : undefined}
+            handleProps={editingOrder ? handleProps(index) : undefined}
           />
         ))}
       </div>
