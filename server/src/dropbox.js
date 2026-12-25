@@ -44,6 +44,15 @@ function dropboxError(message) {
   return err;
 }
 
+/**
+ * True when Dropbox said the path doesn't exist: the file was renamed, moved or
+ * deleted since the playlist was last synced. Dropbox answers 409 with a
+ * `path/not_found` (or `path_lookup/not_found`) summary.
+ */
+export function isDropboxNotFound(err) {
+  return Boolean(err?.dropbox && err.notFound);
+}
+
 /** Exchange the refresh token for a new access token. */
 async function mintAccessToken() {
   const body = new URLSearchParams({
@@ -198,7 +207,9 @@ export async function rpc(endpoint, body) {
       continue;
     }
 
-    throw dropboxError(`Dropbox ${endpoint} failed (${response.status}): ${detail.slice(0, 300)}`);
+    const err = dropboxError(`Dropbox ${endpoint} failed (${response.status}): ${detail.slice(0, 300)}`);
+    if (response.status === 409 && /not_found/.test(detail)) err.notFound = true;
+    throw err;
   }
 
   throw dropboxError(`Dropbox ${endpoint} failed after ${MAX_ATTEMPTS} attempts`);

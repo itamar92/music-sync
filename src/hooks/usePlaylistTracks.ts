@@ -10,6 +10,7 @@ import { isServerMode } from '../services/dataMode';
 import { useOptionalUser } from './useOptionalUser';
 import { Track } from '../types';
 import { streamablePath } from '../utils/externalSources';
+import { PLAYLIST_RESYNC_REQUESTED, PLAYLIST_TRACKS_STALE } from '../services/staleTrack';
 
 /**
  * Loads the tracks behind a playlist.
@@ -243,6 +244,26 @@ export const usePlaylistTracks = (
     window.addEventListener('trackDurationsUpdated', handleDurations);
     return () => window.removeEventListener('trackDurationsUpdated', handleDurations);
   }, []);
+
+  // The player found the list out of date (a Dropbox file renamed since the
+  // last sync, already re-synced server-side), or the listener pressed
+  // "Re-sync playlist" on its failure message. Only the public views re-read
+  // here; the studio has its own sync controls.
+  useEffect(() => {
+    if (!isServerMode || options.admin) return;
+    const handleStale = () => {
+      load(false);
+    };
+    const handleResync = () => {
+      load(true);
+    };
+    window.addEventListener(PLAYLIST_TRACKS_STALE, handleStale);
+    window.addEventListener(PLAYLIST_RESYNC_REQUESTED, handleResync);
+    return () => {
+      window.removeEventListener(PLAYLIST_TRACKS_STALE, handleStale);
+      window.removeEventListener(PLAYLIST_RESYNC_REQUESTED, handleResync);
+    };
+  }, [load, options.admin]);
 
   // There is no `canSync` counterpart to this any more: every context can now
   // re-list Dropbox from a playlist view, so the flag that used to gate the

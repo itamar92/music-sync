@@ -10,6 +10,11 @@ import { useToast } from './useToast';
 import { useDocumentTitle } from './useDocumentTitle';
 import { trackEvent, trackError } from '../utils/monitoring';
 import { audioUrlFor, isExternalTrack, streamablePath } from '../utils/externalSources';
+import {
+  PLAYLIST_RESYNC_REQUESTED,
+  PLAYLIST_TRACKS_STALE,
+  StaleTrackError,
+} from '../services/staleTrack';
 
 /**
  * A player outside the <audio> element (the YouTube embed) that the transport
@@ -107,12 +112,27 @@ export const useAudioPlayer = () => {
     showErrorRef.current = showError;
   }, [showError]);
 
-  /** A track that won't play: stop showing it as playing, and say so. */
+  /**
+   * A track that won't play: stop showing it as playing, and say so. In
+   * container mode the message offers a re-sync, because the usual reason a
+   * Dropbox track won't play is that its file changed since the last sync.
+   */
   const reportPlaybackFailure = useCallback(() => {
     loadingRef.current = false;
     isPlayingRef.current = false;
     updateState({ isPlaying: false });
-    showErrorRef.current("Couldn't play this track", 'Try again, or pick another track.');
+    showErrorRef.current(
+      "Couldn't play this track",
+      isServerMode
+        ? 'Re-sync the playlist to pick up any files that changed in Dropbox, then try again.'
+        : 'Try again, or pick another track.',
+      isServerMode
+        ? {
+            label: 'Re-sync playlist',
+            onClick: () => window.dispatchEvent(new CustomEvent(PLAYLIST_RESYNC_REQUESTED)),
+          }
+        : undefined
+    );
   }, [updateState]);
 
   /**
@@ -263,6 +283,20 @@ export const useAudioPlayer = () => {
       }
     } catch (error) {
       console.error('Failed to load track:', error);
+
+      // Renamed or moved in Dropbox. The server has already re-synced the
+      // playlist, so the fix is a fresh list, not a retry of the old path.
+      if (error instanceof StaleTrackError) {
+        loadingRef.current = false;
+        isPlayingRef.current = false;
+        updateState({ isPlaying: false });
+        window.dispatchEvent(new CustomEvent(PLAYLIST_TRACKS_STALE));
+        showErrorRef.current(
+          'This song changed in Dropbox',
+          'The playlist has been refreshed. Tap the song again to play it.'
+        );
+        return;
+      }
       
       // 📊 Track error for monitoring
       trackError(error as Error, 'medium', {
@@ -330,9 +364,14 @@ export const useAudioPlayer = () => {
     unlockedRef.current = true;
     isPlayingRef.current = true;
     updateState({ isPlaying: true });
-    // Still fetching the stream URL: loadTrack starts playback once it is in.
     const src = audio.currentSrc || audio.src;
-    if (!src || src === window.location.href) return;
+    if (!src || src === window.location.href || src === SILENT_WAV) {
+      // Still fetching the stream URL: loadTrack starts playback once it is in.
+      if (loadingRef.current) return;
+      // Nothing loaded (an earlier load failed): load the current track again.
+      if (state.currentTrack) loadTrack(state.currentTrack, state.currentTrackIndex);
+      return;
+    }
 
     startPlayback();
     if (state.currentTrack) {
@@ -344,7 +383,7 @@ export const useAudioPlayer = () => {
         duration: audio.duration,
       });
     }
-  }, [updateState, startPlayback, state.currentTrack, state.currentTrackIndex]);
+  }, [updateState, startPlayback, loadTrack, state.currentTrack, state.currentTrackIndex]);
 
   const pause = useCallback(() => {
     if (isEmbedTrack(state.currentTrack)) {
@@ -601,6 +640,9 @@ export const useAudioPlayer = () => {
     };
 
     const handlePlay = () => {
+      // A 'play' that was already undone by the time it arrived, such as the
+      // unlocking play() of the silent clip, whose source loadTrack replaced.
+      if (audio.paused) return;
       updateState({ isPlaying: true });
       if (!useNativeTimeUpdate) {
         startTimeTracking();
