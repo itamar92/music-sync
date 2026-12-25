@@ -9,6 +9,8 @@ import { query } from '../db.js';
 import { syncPlaylistFolders } from '../folderSync.js';
 import { toCollection, toPlaylist, toTrack } from '../mappers.js';
 import { getStreamUrl, getStreamUrls } from '../streamLinks.js';
+import { isDropboxNotFound } from '../dropbox.js';
+import { answerMissingFile } from '../staleTracks.js';
 import { streamDriveFile } from '../driveProxy.js';
 import { addListenerLink, isUuid, listenerLinkRateLimit } from '../listenerLinks.js';
 
@@ -216,7 +218,15 @@ router.post('/stream', asyncRoute(async (req, res) => {
 
   // `fresh` bypasses the link cache — the player sends it after a cached link
   // 404s, which happens when the Dropbox file was replaced since caching.
-  const streamUrl = await getStreamUrl(filePath, { fresh: req.body?.fresh === true });
+  let streamUrl;
+  try {
+    streamUrl = await getStreamUrl(filePath, { fresh: req.body?.fresh === true });
+  } catch (err) {
+    // Renamed or moved in Dropbox since the last sync: re-sync the visible
+    // playlists that hold it and tell the player to reload (see staleTracks.js).
+    if (!isDropboxNotFound(err)) throw err;
+    return answerMissingFile(res, filePath, `${LIVE_TRACK} AND ${VISIBLE_PLAYLIST}`);
+  }
   res.json({ streamUrl });
 }));
 

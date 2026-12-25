@@ -536,9 +536,11 @@ const MobilePlaylist: React.FC<{
           >
             <Icon name="share" size={16} />
           </button>
+          {/* Labelled, not icon-only: it's what a listener needs when a song
+              won't play because its file changed in Dropbox. */}
           <button
             className="nc-btn"
-            style={{ width: 44, height: 44, borderRadius: 'var(--nc-r-pill)', padding: 0 }}
+            style={{ height: 44, padding: '0 16px', borderRadius: 'var(--nc-r-pill)' }}
             onClick={sync}
             disabled={syncing || loading}
             aria-label="Check Dropbox for newer versions of these files"
@@ -548,6 +550,7 @@ const MobilePlaylist: React.FC<{
               size={16}
               style={syncing ? { animation: 'ms-spin 0.8s linear infinite' } : undefined}
             />
+            {syncing ? 'Syncing…' : 'Sync'}
           </button>
           {canEditOrder && (
             <button

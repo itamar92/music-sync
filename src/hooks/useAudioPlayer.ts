@@ -10,6 +10,11 @@ import { useToast } from './useToast';
 import { useDocumentTitle } from './useDocumentTitle';
 import { trackEvent, trackError } from '../utils/monitoring';
 import { audioUrlFor, isExternalTrack, streamablePath } from '../utils/externalSources';
+import {
+  PLAYLIST_RESYNC_REQUESTED,
+  PLAYLIST_TRACKS_STALE,
+  StaleTrackError,
+} from '../services/staleTrack';
 
 /**
  * A player outside the <audio> element (the YouTube embed) that the transport
@@ -22,13 +27,21 @@ export interface ExternalPlayer {
   setVolume: (volume: number) => void;
 }
 
+/**
+ * 25 ms of silence (8 kHz, 8-bit mono WAV): something real for the unlocking
+ * play() to start when no track has been loaded yet.
+ */
+const SILENT_WAV =
+  'data:audio/wav;base64,UklGRuwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YcgAAACA' +
+  'gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+
 const isEmbedTrack = (track: Track | null | undefined): boolean => track?.sourceType === 'youtube';
 
 export const useAudioPlayer = () => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playlist, setPlaylistState] = useState<Track[]>([]);
   const [user] = useOptionalUser();
-  const { showAuthError, toasts, removeToast } = useToast();
+  const { showAuthError, showError, toasts, removeToast } = useToast();
   const [state, setState] = useState<AudioPlayerState>({
     currentTrack: null,
     currentTrackIndex: 0,
@@ -71,6 +84,80 @@ export const useAudioPlayer = () => {
     setState(prev => ({ ...prev, ...updates }));
   }, []);
 
+  // True from the moment a track starts loading until it plays or fails. The
+  // reset at the top of loadTrack can make the browser report a 'pause'; that
+  // must not cancel the play the listener just asked for.
+  const loadingRef = useRef(false);
+
+  // Safari, and every browser on iOS, lets an <audio> element start playing
+  // only once play() has been called on it during a tap or click. Playback here
+  // starts after the stream URL is fetched, long after the tap has ended, so the
+  // element is unlocked with a play() call inside the tap itself (see
+  // unlockAudio). WebKit lifts the restriction on the call, whatever it plays.
+  const unlockedRef = useRef(false);
+  const unlockAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio || unlockedRef.current) return;
+    unlockedRef.current = true;
+    const src = audio.currentSrc || audio.src;
+    if (!src || src === window.location.href) audio.src = SILENT_WAV;
+    const attempt = audio.play();
+    if (attempt) attempt.catch(() => {});
+  }, []);
+
+  // The engine's error toasts, read through a ref by listeners that are
+  // registered once.
+  const showErrorRef = useRef(showError);
+  useEffect(() => {
+    showErrorRef.current = showError;
+  }, [showError]);
+
+  /**
+   * A track that won't play: stop showing it as playing, and say so. In
+   * container mode the message offers a re-sync, because the usual reason a
+   * Dropbox track won't play is that its file changed since the last sync.
+   */
+  const reportPlaybackFailure = useCallback(() => {
+    loadingRef.current = false;
+    isPlayingRef.current = false;
+    updateState({ isPlaying: false });
+    showErrorRef.current(
+      "Couldn't play this track",
+      isServerMode
+        ? 'Re-sync the playlist to pick up any files that changed in Dropbox, then try again.'
+        : 'Try again, or pick another track.',
+      isServerMode
+        ? {
+            label: 'Re-sync playlist',
+            onClick: () => window.dispatchEvent(new CustomEvent(PLAYLIST_RESYNC_REQUESTED)),
+          }
+        : undefined
+    );
+  }, [updateState]);
+
+  /**
+   * Start the <audio> element, without waiting for it to buffer: the browser
+   * buffers and then plays. A refusal (an autoplay policy, a source the browser
+   * can't decode) puts the button back to play instead of leaving it stuck.
+   */
+  const startPlayback = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const attempt = audio.play();
+    if (!attempt) return;
+    attempt.catch((e: unknown) => {
+      // Swapping the source mid-start rejects the old play() with AbortError;
+      // the new source starts on its own.
+      if (e instanceof DOMException && e.name === 'AbortError') return;
+      console.error('Error playing audio:', e);
+      trackError(e as Error, 'medium', {
+        track_id: currentTrackRef.current?.id,
+        ready_state: audio.readyState,
+      });
+      reportPlaybackFailure();
+    });
+  }, [reportPlaybackFailure]);
+
   // Enhanced setPlaylist with preloader integration
   const setPlaylist = useCallback(async (newPlaylist: Track[]) => {
     setPlaylistState(newPlaylist);
@@ -88,6 +175,7 @@ export const useAudioPlayer = () => {
     // A deliberate (re)load gets a clean slate: the dead-link guard only has to
     // stop the error handler from retrying in a loop within one load cycle.
     retriedPathRef.current = null;
+    loadingRef.current = !isEmbedTrack(track);
 
     // Reset state BEFORE loading new source to prevent race conditions
     updateState({
@@ -111,7 +199,7 @@ export const useAudioPlayer = () => {
 
       const url = audioUrlFor(track);
       if (!url || !audioRef.current) {
-        updateState({ isPlaying: false });
+        reportPlaybackFailure();
         return;
       }
       // Arbitrary hosts don't send CORS headers, and a crossorigin element
@@ -121,6 +209,7 @@ export const useAudioPlayer = () => {
       audioRef.current.src = url;
       audioRef.current.preload = 'metadata';
       audioRef.current.load();
+      if (isPlayingRef.current) startPlayback();
       return;
     }
     if (audioRef.current) audioRef.current.crossOrigin = 'anonymous';
@@ -176,6 +265,9 @@ export const useAudioPlayer = () => {
           audioRef.current.src = streamUrl;
           audioRef.current.preload = 'metadata'; // Force metadata loading
           audioRef.current.load();
+          // The listener may have tapped another track while the URL was being
+          // fetched; only the one still current should start.
+          if (isPlayingRef.current && currentTrackRef.current?.id === track.id) startPlayback();
           
           // Check immediately after setting src
           setTimeout(() => {
@@ -191,6 +283,20 @@ export const useAudioPlayer = () => {
       }
     } catch (error) {
       console.error('Failed to load track:', error);
+
+      // Renamed or moved in Dropbox. The server has already re-synced the
+      // playlist, so the fix is a fresh list, not a retry of the old path.
+      if (error instanceof StaleTrackError) {
+        loadingRef.current = false;
+        isPlayingRef.current = false;
+        updateState({ isPlaying: false });
+        window.dispatchEvent(new CustomEvent(PLAYLIST_TRACKS_STALE));
+        showErrorRef.current(
+          'This song changed in Dropbox',
+          'The playlist has been refreshed. Tap the song again to play it.'
+        );
+        return;
+      }
       
       // 📊 Track error for monitoring
       trackError(error as Error, 'medium', {
@@ -210,6 +316,7 @@ export const useAudioPlayer = () => {
           if (audioRef.current) {
             audioRef.current.src = retryUrl;
             audioRef.current.load();
+            if (isPlayingRef.current) startPlayback();
           }
           trackEvent('track_retry_success', { track_id: track.id });
           return; // Exit early if retry succeeds
@@ -235,11 +342,15 @@ export const useAudioPlayer = () => {
             dropboxService.authenticate();
           }
         });
+        loadingRef.current = false;
+        isPlayingRef.current = false;
+        updateState({ isPlaying: false });
+        return;
       }
-      
-      updateState({ isPlaying: false });
+
+      reportPlaybackFailure();
     }
-  }, [updateState, user, playlist]);
+  }, [updateState, user, playlist, reportPlaybackFailure, startPlayback]);
 
   const play = useCallback(() => {
     if (isEmbedTrack(state.currentTrack)) {
@@ -247,31 +358,32 @@ export const useAudioPlayer = () => {
       updateState({ isPlaying: true });
       return;
     }
-    if (audioRef.current && audioRef.current.readyState >= 3) {
-      const playPromise = audioRef.current.play();
-      
-      playPromise.then(() => {
-        updateState({ isPlaying: true });
-        
-        // 📊 Track successful play event
-        if (state.currentTrack) {
-          trackEvent('track_play', {
-            track_id: state.currentTrack.id,
-            track_name: state.currentTrack.name,
-            artist: state.currentTrack.artist,
-            playlist_position: state.currentTrackIndex,
-            duration: audioRef.current?.duration
-          });
-        }
-      }).catch(e => {
-        console.error("Error playing audio:", e);
-        trackError(e, 'medium', {
-          track_id: state.currentTrack?.id,
-          ready_state: audioRef.current?.readyState
-        });
+    const audio = audioRef.current;
+    if (!audio) return;
+    // The play button is a tap, so this play() also unlocks Safari and iOS.
+    unlockedRef.current = true;
+    isPlayingRef.current = true;
+    updateState({ isPlaying: true });
+    const src = audio.currentSrc || audio.src;
+    if (!src || src === window.location.href || src === SILENT_WAV) {
+      // Still fetching the stream URL: loadTrack starts playback once it is in.
+      if (loadingRef.current) return;
+      // Nothing loaded (an earlier load failed): load the current track again.
+      if (state.currentTrack) loadTrack(state.currentTrack, state.currentTrackIndex);
+      return;
+    }
+
+    startPlayback();
+    if (state.currentTrack) {
+      trackEvent('track_play', {
+        track_id: state.currentTrack.id,
+        track_name: state.currentTrack.name,
+        artist: state.currentTrack.artist,
+        playlist_position: state.currentTrackIndex,
+        duration: audio.duration,
       });
     }
-  }, [updateState, state.currentTrack, state.currentTrackIndex]);
+  }, [updateState, startPlayback, loadTrack, state.currentTrack, state.currentTrackIndex]);
 
   const pause = useCallback(() => {
     if (isEmbedTrack(state.currentTrack)) {
@@ -280,6 +392,8 @@ export const useAudioPlayer = () => {
       return;
     }
     if (audioRef.current) {
+      loadingRef.current = false;
+      isPlayingRef.current = false;
       audioRef.current.pause();
       updateState({ isPlaying: false });
     }
@@ -303,11 +417,13 @@ export const useAudioPlayer = () => {
         await playlistPreloader.moveToTrack(nextIndex);
       }
       
-      loadTrack(playlist[nextIndex], nextIndex);
       // Ensure the track will auto-play when loaded
+      isPlayingRef.current = true;
       updateState({ isPlaying: true });
+      loadTrack(playlist[nextIndex], nextIndex);
     } else {
       console.log('Reached end of playlist, stopping playback');
+      isPlayingRef.current = false;
       updateState({ isPlaying: false });
     }
   }, [playlist, loadTrack, updateState, state.currentTrackIndex, user?.uid]);
@@ -347,6 +463,10 @@ export const useAudioPlayer = () => {
   }, [updateState, state.currentTrack, state.duration]);
 
   const playTrackFromPlaylist = useCallback(async (track: Track, index: number) => {
+    // Before any await: this still runs inside the listener's tap.
+    unlockAudio();
+    isPlayingRef.current = true;
+
     // Update preloader position when jumping to specific track
     if (user?.uid) {
       await playlistPreloader.moveToTrack(index);
@@ -354,7 +474,7 @@ export const useAudioPlayer = () => {
     
     updateState({ isPlaying: true });
     loadTrack(track, index);
-  }, [loadTrack, updateState, user?.uid]);
+  }, [loadTrack, updateState, unlockAudio, user?.uid]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -364,9 +484,11 @@ export const useAudioPlayer = () => {
       playNext();
     };
 
+    // A backstop for browsers that refused the start in loadTrack but will
+    // play once enough is buffered.
     const handleCanPlayThrough = () => {
-      if (isPlayingRef.current) {
-        play();
+      if (isPlayingRef.current && audio.paused) {
+        startPlayback();
       }
     };
 
@@ -377,7 +499,7 @@ export const useAudioPlayer = () => {
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('canplaythrough', handleCanPlayThrough);
     };
-  }, [playNext, play]);
+  }, [playNext, startPlayback]);
 
   // Listen for custom events from React audio element
   useEffect(() => {
@@ -452,10 +574,14 @@ export const useAudioPlayer = () => {
       const track = currentTrackRef.current;
       // A link outside Dropbox has no fresher URL to ask for: it just failed.
       if (isExternalTrack(track)) {
-        updateState({ isPlaying: false });
+        reportPlaybackFailure();
         return;
       }
-      if (!isServerMode || !track?.path || retriedPathRef.current === track.path) return;
+      if (!isServerMode || !track?.path || retriedPathRef.current === track.path) {
+        // Out of retries (or nothing to retry with): the track is broken.
+        if (track) reportPlaybackFailure();
+        return;
+      }
       retriedPathRef.current = track.path;
 
       publicReader()
@@ -465,7 +591,7 @@ export const useAudioPlayer = () => {
           console.log('🔄 Cached stream link was dead — retrying with a fresh one');
           audio.src = freshUrl;
           audio.load();
-          // canplaythrough resumes playback if the user had pressed play.
+          if (isPlayingRef.current) startPlayback();
         })
         .catch((refreshError) => {
           console.error('Fresh stream link also failed:', refreshError);
@@ -473,7 +599,7 @@ export const useAudioPlayer = () => {
           // The user may have moved on to another track while this fetch was
           // in flight — only surface the failure if it's still the one loaded.
           if (currentTrackRef.current?.path === track.path) {
-            updateState({ isPlaying: false });
+            reportPlaybackFailure();
           }
         });
     };
@@ -514,6 +640,9 @@ export const useAudioPlayer = () => {
     };
 
     const handlePlay = () => {
+      // A 'play' that was already undone by the time it arrived, such as the
+      // unlocking play() of the silent clip, whose source loadTrack replaced.
+      if (audio.paused) return;
       updateState({ isPlaying: true });
       if (!useNativeTimeUpdate) {
         startTimeTracking();
@@ -521,6 +650,8 @@ export const useAudioPlayer = () => {
     };
 
     const handlePause = () => {
+      // The reset at the start of a track load, not the listener pausing.
+      if (loadingRef.current) return;
       updateState({ isPlaying: false });
       if (!useNativeTimeUpdate) {
         stopTimeTracking();
@@ -538,6 +669,12 @@ export const useAudioPlayer = () => {
       audio.addEventListener('timeupdate', handleTimeUpdate);
     }
 
+    // 'playing', not 'play': the unlocking play() of the silent clip fires a
+    // 'play' after the real track has already started loading.
+    const handlePlaying = () => {
+      loadingRef.current = false;
+    };
+    audio.addEventListener('playing', handlePlaying);
     audio.addEventListener('play', handlePlay);
     audio.addEventListener('pause', handlePause);
     audio.addEventListener('ended', handleEnded);
@@ -560,11 +697,12 @@ export const useAudioPlayer = () => {
       audio.removeEventListener('loadeddata', handleLoadedData);
       audio.removeEventListener('canplay', handleCanPlay);
       audio.removeEventListener('error', handleError);
+      audio.removeEventListener('playing', handlePlaying);
       audio.removeEventListener('play', handlePlay);
       audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [updateState]);
+  }, [updateState, reportPlaybackFailure, startPlayback]);
 
   /** The embed reports play/pause that happened inside its own frame. */
   const setExternalPlaying = useCallback(

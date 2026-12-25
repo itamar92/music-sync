@@ -1,4 +1,5 @@
 import { Collection, Playlist, PlaylistSyncResult, Track } from '../types';
+import { StaleTrackError } from './staleTrack';
 
 // This service handles public data access without authentication
 class PublicDataService {
@@ -272,6 +273,11 @@ class PublicDataService {
         body: JSON.stringify({ filePath, ...(fresh ? { fresh: true } : {}) }),
       });
       
+      if (response.status === 410) {
+        // The backend already re-synced; the cached lists are what's stale.
+        this.cache.clear();
+        throw new StaleTrackError();
+      }
       if (!response.ok) {
         throw new Error('Failed to get stream URL');
       }

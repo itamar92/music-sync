@@ -1,4 +1,5 @@
 import { Collection, Playlist, PlaylistSyncResult, Track } from '../types';
+import { StaleTrackError } from './staleTrack';
 
 /**
  * Reads one shared collection through /api/public/share/:token.
@@ -201,6 +202,11 @@ class ShareDataService {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ filePath, ...(fresh ? { fresh: true } : {}) }),
     });
+    if (response.status === 410) {
+      // The backend already re-synced; the cached lists are what's stale.
+      this.tracksByPlaylist.clear();
+      throw new StaleTrackError();
+    }
     if (!response.ok) throw new Error('Failed to get stream URL');
 
     const data = await response.json();
