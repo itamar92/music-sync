@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { attachPool } from './platform.js';
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'migrations');
 
@@ -11,6 +12,10 @@ export const pool = new pg.Pool({
   max: 10,
   idleTimeoutMillis: 30_000,
 });
+
+// On Vercel, close idle connections before a function instance is suspended.
+// Outside Vercel this is a no-op.
+attachPool(pool);
 
 pool.on('error', (err) => {
   console.error('[db] idle client error:', err.message);

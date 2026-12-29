@@ -152,7 +152,7 @@ export function backfillPeaks({ retryUnreadable = false } = {}) {
 }
 
 export function schedulePeaksBackfill(reason) {
-  backfillPeaks().then((result) => {
+  return backfillPeaks().then((result) => {
     if (result?.filled || result?.failed) {
       console.log(`[peaks] ${reason}: filled ${result.filled}, failed ${result.failed}`);
     }

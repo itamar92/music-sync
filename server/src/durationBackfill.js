@@ -8,6 +8,7 @@ import { probeDuration } from './audioDuration.js';
 import { query } from './db.js';
 import { isConfigured } from './dropbox.js';
 import { schedulePeaksBackfill } from './peaksBackfill.js';
+import { keepAlive } from './platform.js';
 
 /** Dropbox rate-limits hard, and this is always background work. */
 const CONCURRENCY = 3;
@@ -161,10 +162,14 @@ export function backfillDurations({ retryUnreadable = false } = {}) {
  * is downloaded whole.
  */
 export function scheduleDurationBackfill(reason) {
-  backfillDurations().then((result) => {
+  const work = backfillDurations().then((result) => {
     if (result?.filled || result?.failed) {
       console.log(`[duration] ${reason}: filled ${result.filled}, failed ${result.failed}`);
     }
-    schedulePeaksBackfill(reason);
+    return schedulePeaksBackfill(reason);
   });
+  // On Vercel the function would freeze once the response is sent; this keeps
+  // it alive until the sweeps finish (up to the function timeout). In the
+  // container there is no request context and it does nothing.
+  return keepAlive(work);
 }

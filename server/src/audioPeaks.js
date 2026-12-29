@@ -39,8 +39,9 @@ export function isFfmpegMissing() {
 /** Decode `url` and return the RMS of every 32ms window, plus the sample count. */
 function decodeWindows(url) {
   return new Promise((resolve, reject) => {
+    // FFMPEG_PATH points at a bundled binary where none is installed (Vercel).
     const child = spawn(
-      'ffmpeg',
+      process.env.FFMPEG_PATH || 'ffmpeg',
       ['-nostdin', '-v', 'error', '-i', url, '-vn', '-ac', '1', '-ar', String(SAMPLE_RATE), '-f', 's16le', 'pipe:1'],
       { stdio: ['ignore', 'pipe', 'pipe'] },
     );
