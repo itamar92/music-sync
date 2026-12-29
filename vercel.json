@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "npm ci --include=dev && npm ci --prefix server --omit=dev && npm install --prefix server --no-save --no-audit --no-fund @vercel/functions ffmpeg-static@5",
+  "installCommand": "npm ci --include=dev && npm ci --prefix server --omit=dev && npm install --prefix server --no-save --no-audit --no-fund @vercel/functions ffmpeg-static@5 && node server/scripts/fetch-ffmpeg.mjs",
   "buildCommand": "node server/scripts/migrate.js && VITE_DATA_MODE=server VITE_API_BASE_URL=/api npm run build",
   "outputDirectory": "dist",
   "regions": [
