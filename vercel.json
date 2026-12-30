@@ -1,0 +1,88 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci --include=dev && npm ci --prefix server --omit=dev && npm install --prefix server --no-save --no-audit --no-fund @vercel/functions ffmpeg-static@5 && node server/scripts/fetch-ffmpeg.mjs",
+  "buildCommand": "node server/scripts/migrate.js && VITE_DATA_MODE=server VITE_API_BASE_URL=/api npm run build",
+  "outputDirectory": "dist",
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 300,
+      "includeFiles": "server/node_modules/ffmpeg-static/**"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/maintenance",
+      "schedule": "30 2 * * *"
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/healthz",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/mcp",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/authorize",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/token",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/register",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/revoke",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/oauth/:path*",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/.well-known/(oauth-.*)",
+      "destination": "/api/index.mjs"
+    },
+    {
+      "source": "/((?!assets/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/((?!api/|assets/).*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ]
+}
