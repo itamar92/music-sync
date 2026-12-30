@@ -65,8 +65,12 @@ jobs:
           remote "docker exec music-sync-db sh -c 'pg_dump -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" --no-owner --no-acl --clean --if-exists'" > dump.sql
           tail -n 10 dump.sql | grep -q 'PostgreSQL database dump complete' || { echo '::error::The dump is incomplete'; exit 1; }
           echo "Dump: $(wc -c < dump.sql) bytes, $(grep -c '^COPY ' dump.sql) tables with data"
-          remote "docker exec -i music-sync-db sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -X -q -At -v ON_ERROR_STOP=1'" \
-            < scripts/neon-copy/verify.sql | tr -d '\r' | grep '|' | LC_ALL=C sort > source.txt
+          # The remote bash reads its script from stdin, so the query travels
+          # inside the command as base64 instead of on stdin.
+          sql_b64=$(base64 -w 0 < scripts/neon-copy/verify.sql)
+          remote "echo $sql_b64 | base64 -d | docker exec -i music-sync-db sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -X -q -At -v ON_ERROR_STOP=1'" \
+            | tr -d '\r' | grep '|' | LC_ALL=C sort > source.txt
+          test -s source.txt || { echo '::error::Could not read the source tables'; exit 1; }
           echo "Source tables: $(wc -l < source.txt)"
 
       - name: Restore into Neon
